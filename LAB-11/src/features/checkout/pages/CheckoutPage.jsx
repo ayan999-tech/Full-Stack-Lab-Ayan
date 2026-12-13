@@ -1,0 +1,119 @@
+import { useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../../../context/AuthContext.jsx";
+import { useCart } from "../../../context/CartContext.jsx";
+import { useNotifications } from "../../../context/NotificationContext.jsx";
+import { services } from "../../../services/serviceRegistry.js";
+import { formatCents } from "../../../utils/currency.js";
+
+export default function CheckoutPage() {
+  const { user } = useAuth();
+  const cart = useCart();
+  const { notify } = useNotifications();
+  const navigate = useNavigate();
+  const lock = useRef(false);
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState("");
+  async function placeOrder() {
+    if (lock.current || cart.isEmpty) return;
+    lock.current = true;
+    setPending(true);
+    setMessage("");
+    try {
+      const order = await services.orders.place(user.id);
+      notify("Demo order created. No real payment was processed.");
+      navigate(`/orders/${encodeURIComponent(order.id)}/confirmation`, {
+        replace: true,
+      });
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      lock.current = false;
+      setPending(false);
+    }
+  }
+  if (cart.isEmpty)
+    return (
+      <section className="section-pad">
+        <div className="container">
+          <div className="empty-state text-center py-5">
+            <h1 className="h3 text-teal">Your bag is empty.</h1>
+            <p>Add an available piece before reviewing a demo order.</p>
+            <Link className="btn btn-brand" to="/shop">
+              Browse the collection
+            </Link>
+          </div>
+        </div>
+      </section>
+    );
+  return (
+    <section className="section-pad pt-4">
+      <div className="container">
+        <span className="eyebrow">A simple final step</span>
+        <h1 className="h2 text-teal mt-2">Demo checkout</h1>
+        <p className="text-slate">
+          Review the local demonstration order before placing it.
+        </p>
+        <div className="alert alert-info">
+          Demonstration checkout — no real payment is processed. This app does
+          not collect card or delivery details.
+        </div>
+        <div className="row g-4 mt-1">
+          <div className="col-lg-7">
+            <div className="form-panel">
+              <h2 className="h5 text-teal">Demo account</h2>
+              <p className="mb-1">{user.name}</p>
+              <p className="text-slate">{user.email}</p>
+              <h2 className="h5 text-teal mt-4">Items for review</h2>
+              {cart.items.map((item) => (
+                <div className="order-row" key={item.id}>
+                  <span>
+                    {item.name}
+                    <small>
+                      Quantity {item.quantity} ·{" "}
+                      {formatCents(item.unitPriceCents)} each
+                    </small>
+                  </span>
+                  <strong>{formatCents(item.lineTotalCents)}</strong>
+                </div>
+              ))}
+              <p className="small text-slate mt-3">
+                Prices and available stock are part of this browser-local
+                demonstration.
+              </p>
+            </div>
+          </div>
+          <aside className="col-lg-5">
+            <div className="summary-card">
+              <h2 className="h5">Demo order total</h2>
+              <div className="summary-line">
+                <span>Items</span>
+                <span>{cart.totalQuantity}</span>
+              </div>
+              <div className="summary-total">
+                <span>Total</span>
+                <strong>{formatCents(cart.subtotalCents)}</strong>
+              </div>
+              <button
+                className="btn btn-mint w-100 mt-3"
+                type="button"
+                disabled={pending}
+                onClick={placeOrder}
+              >
+                {pending ? "Creating demo order…" : "Place demo order"}
+              </button>
+              <Link className="btn btn-outline-light w-100 mt-2" to="/cart">
+                Return to bag
+              </Link>
+            </div>
+          </aside>
+        </div>
+        {message && (
+          <p className="alert alert-danger mt-4" role="alert">
+            {message}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
