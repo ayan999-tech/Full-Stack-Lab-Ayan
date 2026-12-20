@@ -1,81 +1,51 @@
-import { BadRequestException, ConflictException } from '@nestjs/common';
-import { CartService } from '../cart/cart.service.js';
-import { ProductsService } from '../products/products.service.js';
+import { BadRequestException } from '@nestjs/common';
 import { OrdersService } from './orders.service.js';
 
-describe('OrdersService', () => {
-  let products: ProductsService;
-  let carts: CartService;
-  let orders: OrdersService;
-  beforeEach(() => {
-    products = new ProductsService();
-    carts = new CartService(products);
-    orders = new OrdersService(carts, products);
+describe('OrdersService transactional status policy', () => {
+  function setup(initial: string) {
+    const row = {
+      id: 3,
+      userId: 7,
+      status: initial,
+      total: '1.00',
+      createdAt: new Date(),
+      items: [],
+    };
+    const builder = {
+      setLock: vi.fn().mockReturnThis(),
+      where: vi.fn().mockReturnThis(),
+      getOne: vi.fn(async () => row),
+    };
+    const repo = {
+      createQueryBuilder: vi.fn(() => builder),
+      save: vi.fn(async (value) => value),
+      findOne: vi.fn(async () => row),
+    };
+    const manager = { getRepository: vi.fn(() => repo) };
+    const dataSource = { transaction: vi.fn(async (work) => work(manager)) };
+    const service = new OrdersService(
+      repo as never,
+      dataSource as never,
+      {} as never,
+    );
+    return { service, row };
+  }
+  it('advances only one step and maps the established order response', async () => {
+    const { service } = setup('pending');
+    await expect(service.updateStatus(3, 'confirmed')).resolves.toMatchObject({
+      id: 3,
+      status: 'confirmed',
+      userId: 7,
+    });
   });
-
-  it('snapshots price, deducts stock, and restores it only once on cancellation', () => {
-    carts.add(4, 1, 2);
-    const order = orders.create(4);
-    expect(order.total).toBe(178);
-    expect(products.findOne(1).stock).toBe(48);
-    products.update(1, { price: 99 });
-    expect(orders.findOne(order.id, 4).items[0].unitPrice).toBe(89);
-    orders.cancel(order.id, 4);
-    expect(products.findOne(1).stock).toBe(50);
-    expect(() => orders.cancel(order.id, 4)).toThrow(BadRequestException);
-  });
-
-  it('leaves the cart intact when checkout stock validation fails', () => {
-    carts.add(4, 1, 1);
-    products.setStock(1, 0);
-    expect(() => orders.create(4)).toThrow(BadRequestException);
-    expect(carts.entries(4)).toEqual([{ productId: 1, quantity: 1 }]);
-  });
-
-  it('does not let cancellation push replenished inventory above its limit', () => {
-    carts.add(4, 1, 1);
-    carts.add(4, 3, 1);
-    const order = orders.create(4);
-    products.update(1, { stock: 999_999 });
-    products.update(3, { stock: 1_000_000 });
-
-    expect(() => orders.cancel(order.id, 4)).toThrow(ConflictException);
-    expect(products.findOne(1).stock).toBe(999_999);
-    expect(products.findOne(3).stock).toBe(1_000_000);
-    expect(orders.findOne(order.id, 4).status).toBe('pending');
-
-    products.update(3, { stock: 999_999 });
-    expect(orders.cancel(order.id, 4).status).toBe('cancelled');
-    expect(products.findOne(1).stock).toBe(1_000_000);
-    expect(products.findOne(3).stock).toBe(1_000_000);
-  });
-
-  it('does not deduct an earlier line when a later cart item fails stock checks', () => {
-    carts.add(4, 1, 1);
-    carts.add(4, 3, 1);
-    products.setStock(3, 0);
-
-    expect(() => orders.create(4)).toThrow(BadRequestException);
-    expect(products.findOne(1).stock).toBe(50);
-    expect(carts.entries(4)).toEqual([
-      { productId: 1, quantity: 1 },
-      { productId: 3, quantity: 1 },
-    ]);
-    expect(orders.findAll()).toHaveLength(0);
-  });
-
-  it('enforces every legal fulfillment transition and rejects skipped states', () => {
-    carts.add(4, 1, 1);
-    const order = orders.create(4);
-    expect(() => orders.updateStatus(order.id, 'shipped')).toThrow(
+  it('rejects skipped, backward and terminal transitions', async () => {
+    const { service } = setup('pending');
+    await expect(service.updateStatus(3, 'shipped')).rejects.toBeInstanceOf(
       BadRequestException,
     );
-    expect(orders.updateStatus(order.id, 'confirmed').status).toBe('confirmed');
-    expect(orders.updateStatus(order.id, 'processing').status).toBe(
-      'processing',
+    const delivered = setup('delivered').service;
+    await expect(delivered.updateStatus(3, 'cancelled')).rejects.toBeInstanceOf(
+      BadRequestException,
     );
-    expect(orders.updateStatus(order.id, 'shipped').status).toBe('shipped');
-    expect(orders.updateStatus(order.id, 'delivered').status).toBe('delivered');
-    expect(() => orders.cancel(order.id, 4)).toThrow(BadRequestException);
   });
 });

@@ -1,65 +1,82 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, get, request } from "../../src/services/httpClient.js";
+import axios, { AxiosHeaders, CanceledError } from "axios";
+import { afterEach, describe, expect, it } from "vitest";
+import { get, http, request } from "../../src/services/httpClient.js";
 
-afterEach(() => vi.unstubAllGlobals());
+const originalAdapter = http.defaults.adapter;
 
-describe("HTTP client", () => {
-  it("parses JSON and query values", async () => {
-    const fetch = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ ok: true }), {
-        headers: { "content-type": "application/json" },
-      }),
-    );
-    vi.stubGlobal("fetch", fetch);
-    await get("/products", { query: { q: "desk lamp" } });
-    expect(fetch.mock.calls[0][0].toString()).toContain("q=desk+lamp");
+afterEach(() => {
+  http.defaults.adapter = originalAdapter;
+});
+
+function successAdapter(data, status = 200) {
+  return async (config) => ({
+    data,
+    status,
+    statusText: status === 204 ? "No Content" : "OK",
+    headers: new AxiosHeaders({ "x-request-id": "request-test-1" }),
+    config,
   });
+}
+
+describe("Axios HTTP client", () => {
+  it("passes query parameters to Axios and returns JSON data", async () => {
+    let captured;
+    http.defaults.adapter = async (config) => {
+      captured = config;
+      return successAdapter({ ok: true })(config);
+    };
+    await expect(
+      get("/products", { query: { q: "desk lamp" } }),
+    ).resolves.toEqual({ ok: true });
+    expect(captured.url).toBe("products");
+    expect(captured.params).toEqual({ q: "desk lamp" });
+  });
+
   it("normalizes HTTP and network failures distinctly", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue(
-        new Response(JSON.stringify({ message: "Unavailable" }), {
+    http.defaults.adapter = async (config) => {
+      throw Object.assign(new Error("Request failed"), {
+        config,
+        response: {
           status: 503,
-          headers: { "content-type": "application/json" },
-        }),
-      ),
-    );
+          data: { message: "Unavailable" },
+          headers: new AxiosHeaders({ "x-request-id": "request-test-2" }),
+          config,
+        },
+      });
+    };
     await expect(get("/products")).rejects.toMatchObject({
       status: 503,
       message: "Unavailable",
+      requestId: "request-test-2",
     });
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
+
+    http.defaults.adapter = async () => {
+      throw new Error("offline");
+    };
     await expect(get("/products")).rejects.toMatchObject({
       code: "NETWORK_ERROR",
+      isNetworkError: true,
     });
   });
-  it("returns empty 204 responses and rejects non-JSON success bodies", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue(new Response(null, { status: 204 })),
-    );
+
+  it("returns empty 204 responses and preserves JSON-compatible response data", async () => {
+    http.defaults.adapter = successAdapter(undefined, 204);
     await expect(request("/items")).resolves.toBeNull();
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue(
-        new Response("<html>fallback</html>", {
-          headers: { "content-type": "text/html" },
-        }),
-      ),
-    );
-    await expect(request("/items")).rejects.toBeInstanceOf(ApiError);
+    http.defaults.adapter = successAdapter("<html>fallback</html>");
+    await expect(request("/items")).resolves.toBe("<html>fallback</html>");
   });
+
   it("passes abort signals through unchanged", async () => {
     const controller = new AbortController();
-    const fetch = vi
-      .fn()
-      .mockRejectedValue(
-        Object.assign(new Error("aborted"), { name: "AbortError" }),
-      );
-    vi.stubGlobal("fetch", fetch);
+    let captured;
+    http.defaults.adapter = async (config) => {
+      captured = config;
+      throw new CanceledError("aborted", config);
+    };
     await expect(
       get("/products", { signal: controller.signal }),
-    ).rejects.toMatchObject({ name: "AbortError" });
-    expect(fetch.mock.calls[0][1].signal).toBe(controller.signal);
+    ).rejects.toMatchObject({ code: "ERR_CANCELED" });
+    expect(captured.signal).toBe(controller.signal);
+    expect(axios.isCancel(new CanceledError())).toBe(true);
   });
 });

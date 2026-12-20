@@ -11,8 +11,8 @@ import { PositiveIntPipe } from '../common/positive-int.pipe.js';
 @ApiBearerAuth()
 export class UsersController {
   constructor(private readonly users: UsersService) {}
-  @Get('me') me(@CurrentUser() user: AuthenticatedUser) {
-    return this.users.toPublic(this.users.findById(user.id));
+  @Get('me') async me(@CurrentUser() user: AuthenticatedUser) {
+    return this.users.toPublic(await this.users.findById(user.id));
   }
   @Patch('me') update(
     @CurrentUser() user: AuthenticatedUser,
@@ -23,9 +23,9 @@ export class UsersController {
   @Roles('admin') @Get() list() {
     return this.users.listPublic();
   }
-  @Roles('admin') @Get(':id') findOne(
+  @Roles('admin') @Get(':id') async findOne(
     @Param('id', PositiveIntPipe) id: number,
   ) {
-    return this.users.toPublic(this.users.findById(id));
+    return this.users.toPublic(await this.users.findById(id));
   }
 }

@@ -5,15 +5,15 @@ import type { AuthenticatedUser } from '../common/auth.types.js';
 export declare class AuthController {
     private readonly auth;
     constructor(auth: AuthService);
-    register(body: RegisterDto, request: Request): Promise<Omit<import("../users/users.service.js").UserRecord, "passwordHash">>;
+    register(body: RegisterDto, request: Request): Promise<import("../users/users.service.js").PublicUser>;
     login(body: LoginDto, request: Request): Promise<{
         accessToken: string;
         tokenType: "Bearer";
         expiresIn: number;
     }>;
-    logout(request: Request): {
+    logout(request: Request): Promise<{
         message: string;
-    };
+    }>;
 }
 export declare class UserCredentialsController {
     private readonly auth;

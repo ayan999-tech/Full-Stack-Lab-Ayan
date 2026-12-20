@@ -41,8 +41,8 @@ export class CartController {
   ) {
     return this.cart.remove(user.id, id);
   }
-  @Delete() clear(@CurrentUser() user: AuthenticatedUser) {
-    this.cart.clear(user.id);
+  @Delete() async clear(@CurrentUser() user: AuthenticatedUser) {
+    await this.cart.clear(user.id);
     return { message: 'Cart cleared' };
   }
 }

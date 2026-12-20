@@ -16,6 +16,7 @@ import {
   RequestTimingInterceptor,
 } from './common/lifecycle.components.js';
 import { HealthController } from './health.controller.js';
+import { DatabaseModule } from './database/database.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -29,6 +30,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
       serviceId: 'verdant-backend',
     }),
+    DatabaseModule,
     ProductsModule,
     CategoriesModule,
     CartModule,

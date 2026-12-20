@@ -4,7 +4,10 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { ProductsService } from '../products/products.service.js';
+import { InjectRepository } from '@nestjs/typeorm';
+import { DataSource, Repository } from 'typeorm';
+import { CategoryEntity, ProductEntity } from '../database/entities.js';
+
 export interface Category {
   id: number;
   name: string;
@@ -12,94 +15,109 @@ export interface Category {
 
 @Injectable()
 export class CategoriesService {
-  private readonly categories: Category[] = [
-    'Audio',
-    'Travel',
-    'Home',
-    'Workspace',
-    'Apparel',
-    'Wellness',
-  ].map((name, index) => ({ id: index + 1, name }));
-  private nextId = this.categories.length + 1;
-  constructor(private readonly products: ProductsService) {}
-
-  findAll(): Category[] {
-    return this.categories.map((category) => ({ ...category }));
+  constructor(
+    @InjectRepository(CategoryEntity)
+    private readonly categories: Repository<CategoryEntity>,
+    @InjectRepository(ProductEntity)
+    private readonly products: Repository<ProductEntity>,
+    private readonly dataSource: DataSource,
+  ) {}
+  async findAll(): Promise<Category[]> {
+    return (await this.categories.find({ order: { id: 'ASC' } })).map(this.map);
   }
-  findOne(id: number): Category {
-    const category = this.categories.find((item) => item.id === id);
-    if (!category) throw new NotFoundException('Category not found');
-    return { ...category };
+  async findOne(id: number): Promise<Category> {
+    const row = await this.categories.findOne({ where: { id } });
+    if (!row) throw new NotFoundException('Category not found');
+    return this.map(row);
   }
-  create(name: string): Category {
-    if (this.categories.length >= 1000)
-      throw new ConflictException('In-memory category capacity reached');
+  async create(name: string): Promise<Category> {
     const normalized = name.trim();
     this.assertName(normalized);
-    if (
-      this.categories.some(
-        (item) => item.name.toLowerCase() === normalized.toLowerCase(),
-      )
-    )
-      throw new ConflictException('Category already exists');
-    const category = { id: this.nextId++, name: normalized };
-    this.categories.push(category);
-    this.products.addCategory(normalized);
-    return { ...category };
+    try {
+      return this.map(
+        await this.categories.save(
+          this.categories.create({ name: normalized }),
+        ),
+      );
+    } catch (error) {
+      if (this.uniqueViolation(error))
+        throw new ConflictException('Category already exists');
+      throw error;
+    }
   }
-  update(id: number, name: string): Category {
-    const category = this.categories.find((item) => item.id === id);
-    if (!category) throw new NotFoundException('Category not found');
+  async update(id: number, name: string): Promise<Category> {
     const normalized = name.trim();
     this.assertName(normalized);
-    if (
-      this.categories.some(
-        (item) =>
-          item.id !== id &&
-          item.name.toLowerCase() === normalized.toLowerCase(),
-      )
-    )
-      throw new ConflictException('Category already exists');
-    if (
-      this.products
-        .findAll()
-        .some(
-          (product) =>
-            product.category.toLowerCase() === category.name.toLowerCase(),
-        )
-    )
-      throw new ConflictException(
-        'A category used by products cannot be renamed',
-      );
-    this.products.removeCategory(category.name);
-    category.name = normalized;
-    this.products.addCategory(normalized);
-    return { ...category };
+    try {
+      return await this.dataSource.transaction(async (manager) => {
+        const repo = manager.getRepository(CategoryEntity);
+        const category = await repo
+          .createQueryBuilder('category')
+          .setLock('pessimistic_write')
+          .where('category.id = :id', { id })
+          .getOne();
+        if (!category) throw new NotFoundException('Category not found');
+        const used = await manager
+          .getRepository(ProductEntity)
+          .createQueryBuilder('product')
+          .where('product.category_id = :id', { id })
+          .getExists();
+        if (used)
+          throw new ConflictException(
+            'A category used by products cannot be renamed',
+          );
+        category.name = normalized;
+        return this.map(await repo.save(category));
+      });
+    } catch (error) {
+      if (this.uniqueViolation(error))
+        throw new ConflictException('Category already exists');
+      throw error;
+    }
   }
-  remove(id: number): { message: string } {
-    const index = this.categories.findIndex((item) => item.id === id);
-    if (index < 0) throw new NotFoundException('Category not found');
-    if (
-      this.products
-        .findAll()
-        .some(
-          (product) =>
-            product.category.toLowerCase() ===
-            this.categories[index].name.toLowerCase(),
+  async remove(id: number): Promise<{ message: string }> {
+    return this.dataSource
+      .transaction(async (manager) => {
+        const repo = manager.getRepository(CategoryEntity);
+        const category = await repo
+          .createQueryBuilder('category')
+          .setLock('pessimistic_write')
+          .where('category.id = :id', { id })
+          .getOne();
+        if (!category) throw new NotFoundException('Category not found');
+        const result = await repo.delete(id);
+        if (!result.affected) throw new NotFoundException('Category not found');
+        return { message: `Category ${id} deleted` };
+      })
+      .catch((error: unknown) => {
+        if (
+          error &&
+          typeof error === 'object' &&
+          'code' in error &&
+          (error as { code?: string }).code === '23503'
         )
-    )
-      throw new ConflictException(
-        'A category used by products cannot be deleted',
-      );
-    this.products.removeCategory(this.categories[index].name);
-    this.categories.splice(index, 1);
-    return { message: `Category ${id} deleted` };
+          throw new ConflictException(
+            'A category used by products cannot be deleted',
+          );
+        throw error;
+      });
   }
-
   private assertName(name: string): void {
     if (!name || name.length > 60)
       throw new BadRequestException(
         'Category name must contain 1–60 characters',
       );
+  }
+  private map = (row: CategoryEntity): Category => ({
+    id: row.id,
+    name: row.name,
+  });
+  private uniqueViolation(error: unknown): boolean {
+    return (
+      !!error &&
+      typeof error === 'object' &&
+      'code' in error &&
+      (error as { code?: string }).code === '23505'
+    );
   }
 }

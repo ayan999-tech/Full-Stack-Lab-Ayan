@@ -23,9 +23,9 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">100% </span>
+                <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>10/10</span>
+                <span class='fraction'>0/10</span>
             </div>
         
             
@@ -37,16 +37,16 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">100% </span>
+                <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>2/2</span>
+                <span class='fraction'>0/2</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">100% </span>
+                <span class="strong">0% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>10/10</span>
+                <span class='fraction'>0/10</span>
             </div>
         
             
@@ -61,7 +61,7 @@
             </div>
         </template>
     </div>
-    <div class='status-line high'></div>
+    <div class='status-line low'></div>
     <pre><table class="coverage">
 <tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
 <a name='L2'></a><a href='#L2'>2</a>
@@ -94,24 +94,24 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">20x</span>
-<span class="cline-any cline-yes">20x</span>
-<span class="cline-any cline-yes">20x</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">20x</span>
-<span class="cline-any cline-yes">20x</span>
-<span class="cline-any cline-yes">20x</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">103x</span>
-<span class="cline-any cline-yes">103x</span>
-<span class="cline-any cline-yes">103x</span>
-<span class="cline-any cline-yes">103x</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -119,25 +119,25 @@
 import { RequestValidationPipe } from './request-validation.pipe.js';
 import { validateRuntimeConfig } from './runtime-config.js';
 &nbsp;
-export function configureHttpApplication(app: INestApplication): void {
-  const config = validateRuntimeConfig();
-  app.useGlobalPipes(new RequestValidationPipe());
-  app.enableCors({
+export function <span class="fstat-no" title="function not covered" >configureHttpApplication(a</span>pp: INestApplication): void {
+  const config = <span class="cstat-no" title="statement not covered" >validateRuntimeConfig()</span>;
+<span class="cstat-no" title="statement not covered" >  app.useGlobalPipes(new RequestValidationPipe());</span>
+<span class="cstat-no" title="statement not covered" >  app.enableCors({</span>
     origin: config.corsOrigins,
     credentials: false,
   });
-  const express = app.getHttpAdapter().getInstance();
-  express.disable('x-powered-by');
-  express.use(
+  const express = <span class="cstat-no" title="statement not covered" >app.getHttpAdapter().getInstance();</span>
+<span class="cstat-no" title="statement not covered" >  express.disable('x-powered-by');</span>
+<span class="cstat-no" title="statement not covered" >  express.<span class="fstat-no" title="function not covered" >use(</span></span>
     (
       _req: unknown,
       res: { setHeader(name: string, value: string): void },
       next: () =&gt; void,
     ) =&gt; {
-      res.setHeader('X-Content-Type-Options', 'nosniff');
-      res.setHeader('X-Frame-Options', 'DENY');
-      res.setHeader('Referrer-Policy', 'no-referrer');
-      next();
+<span class="cstat-no" title="statement not covered" >      res.setHeader('X-Content-Type-Options', 'nosniff');</span>
+<span class="cstat-no" title="statement not covered" >      res.setHeader('X-Frame-Options', 'DENY');</span>
+<span class="cstat-no" title="statement not covered" >      res.setHeader('Referrer-Policy', 'no-referrer');</span>
+<span class="cstat-no" title="statement not covered" >      next();</span>
     },
   );
 }
@@ -148,7 +148,7 @@ export function configureHttpApplication(app: INestApplication): void {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-29T08:04:06.936Z
+                at 2026-12-20T14:19:16.444Z
             </div>
         <script src="../../prettify.js"></script>
         <script>

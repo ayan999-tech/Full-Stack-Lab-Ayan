@@ -1,24 +1,7 @@
-import { createServer } from 'node:net';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { bootstrap, isMainModule } from './main.js';
-
-async function availablePort(): Promise<number> {
-  const server = createServer();
-  await new Promise<void>((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(0, '127.0.0.1', () => resolve());
-  });
-  const address = server.address();
-  if (!address || typeof address === 'string') {
-    server.close();
-    throw new Error('Could not allocate a local test port');
-  }
-  await new Promise<void>((resolve, reject) =>
-    server.close((error) => (error ? reject(error) : resolve())),
-  );
-  return address.port;
-}
+import { databaseOptions } from './database/database.config.js';
 
 describe('application bootstrap', () => {
   it('identifies an executable module and safely handles absent or different paths', () => {
@@ -44,36 +27,21 @@ describe('application bootstrap', () => {
     }
   });
 
-  it('starts the production bootstrap on a local port and serves health before shutdown', async () => {
+  it('fails closed when test PostgreSQL identity is not configured', async () => {
     const keys = [
       'NODE_ENV',
-      'HOST',
-      'PORT',
-      'DEV_ADMIN_EMAIL',
-      'DEV_ADMIN_PASSWORD',
-      'DEV_ADMIN_NAME',
-      'OBSERVE_APP_KEY',
-      'OBSERVE_APP_SECRET',
+      'TEST_DB_NAME',
+      'TEST_DB_USER',
+      'TEST_DB_PASSWORD',
     ];
     const saved = Object.fromEntries(
       keys.map((key) => [key, process.env[key]]),
     );
-    const port = await availablePort();
     process.env.NODE_ENV = 'test';
-    process.env.HOST = '127.0.0.1';
-    process.env.PORT = String(port);
-    for (const key of keys.slice(3)) delete process.env[key];
-    let app: Awaited<ReturnType<typeof bootstrap>> | undefined;
+    for (const key of keys.slice(1)) delete process.env[key];
     try {
-      app = await bootstrap();
-      const response = await fetch(`http://127.0.0.1:${port}/health`);
-      expect(response.status).toBe(200);
-      expect(await response.json()).toMatchObject({
-        status: 'ok',
-        service: 'verdant-backend',
-      });
+      expect(() => databaseOptions()).toThrow('DB_NAME');
     } finally {
-      await app?.close();
       for (const [key, value] of Object.entries(saved)) {
         if (value === undefined) delete process.env[key];
         else process.env[key] = value;

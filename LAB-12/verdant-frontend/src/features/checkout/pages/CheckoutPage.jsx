@@ -4,11 +4,17 @@ import { useAuth } from "../../../context/AuthContext.jsx";
 import { useCart } from "../../../context/CartContext.jsx";
 import { useNotifications } from "../../../context/NotificationContext.jsx";
 import { services } from "../../../services/serviceRegistry.js";
+import { useDemoData } from "../../../data/useDemoData.jsx";
 import { formatCents } from "../../../utils/currency.js";
+import {
+  ErrorState,
+  LoadingState,
+} from "../../../components/feedback/DataState.jsx";
 
 export default function CheckoutPage() {
   const { user } = useAuth();
   const cart = useCart();
+  const data = useDemoData();
   const { notify } = useNotifications();
   const navigate = useNavigate();
   const lock = useRef(false);
@@ -20,25 +26,33 @@ export default function CheckoutPage() {
     setPending(true);
     setMessage("");
     try {
-      const order = await services.orders.place(user.id);
-      notify("Demo order created. No real payment was processed.");
+      const order = await services.orders.place();
+      await cart.refresh();
+      data.refresh();
+      notify("Order placed. No payment was collected.");
       navigate(`/orders/${encodeURIComponent(order.id)}/confirmation`, {
         replace: true,
       });
     } catch (error) {
-      setMessage(error.message);
+      setMessage(
+        error.isNetworkError
+          ? "We could not confirm the order response. Check your order history and bag before trying again."
+          : error.message,
+      );
     } finally {
       lock.current = false;
       setPending(false);
     }
   }
+  if (cart.loading) return <LoadingState label="Loading your current bag" />;
+  if (cart.error) return <ErrorState error={cart.error} retry={cart.refresh} />;
   if (cart.isEmpty)
     return (
       <section className="section-pad">
         <div className="container">
           <div className="empty-state text-center py-5">
             <h1 className="h3 text-teal">Your bag is empty.</h1>
-            <p>Add an available piece before reviewing a demo order.</p>
+            <p>Add an available piece before reviewing an order.</p>
             <Link className="btn btn-brand" to="/shop">
               Browse the collection
             </Link>
@@ -50,9 +64,9 @@ export default function CheckoutPage() {
     <section className="section-pad pt-4">
       <div className="container">
         <span className="eyebrow">A simple final step</span>
-        <h1 className="h2 text-teal mt-2">Demo checkout</h1>
+        <h1 className="h2 text-teal mt-2">Checkout</h1>
         <p className="text-slate">
-          Review the local demonstration order before placing it.
+          Review your current bag before placing your order.
         </p>
         <div className="alert alert-info">
           Demonstration checkout — no real payment is processed. This app does
@@ -61,7 +75,7 @@ export default function CheckoutPage() {
         <div className="row g-4 mt-1">
           <div className="col-lg-7">
             <div className="form-panel">
-              <h2 className="h5 text-teal">Demo account</h2>
+              <h2 className="h5 text-teal">Customer</h2>
               <p className="mb-1">{user.name}</p>
               <p className="text-slate">{user.email}</p>
               <h2 className="h5 text-teal mt-4">Items for review</h2>
@@ -78,14 +92,14 @@ export default function CheckoutPage() {
                 </div>
               ))}
               <p className="small text-slate mt-3">
-                Prices and available stock are part of this browser-local
-                demonstration.
+                Prices and available stock are checked by Verdant Market the
+                store.
               </p>
             </div>
           </div>
           <aside className="col-lg-5">
             <div className="summary-card">
-              <h2 className="h5">Demo order total</h2>
+              <h2 className="h5">Order total</h2>
               <div className="summary-line">
                 <span>Items</span>
                 <span>{cart.totalQuantity}</span>
@@ -97,10 +111,10 @@ export default function CheckoutPage() {
               <button
                 className="btn btn-mint w-100 mt-3"
                 type="button"
-                disabled={pending}
+                disabled={pending || cart.pending}
                 onClick={placeOrder}
               >
-                {pending ? "Creating demo order…" : "Place demo order"}
+                {pending ? "Placing order…" : "Place order"}
               </button>
               <Link className="btn btn-outline-light w-100 mt-2" to="/cart">
                 Return to bag

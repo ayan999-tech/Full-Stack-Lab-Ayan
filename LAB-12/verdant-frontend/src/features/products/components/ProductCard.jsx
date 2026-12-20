@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { formatPrice } from "../productModel.js";
 import { IMAGE_FALLBACK } from "../../../config/assets.js";
@@ -14,7 +15,25 @@ export function ProductCard({ product }) {
   const cart = useCart();
   const { notify } = useNotifications();
   const navigate = useNavigate();
+  const [pending, setPending] = useState(false);
   const saved = wishlist.isSaved(product.id);
+  async function addToBag() {
+    if (!user) {
+      navigate(
+        `/login?returnTo=${encodeURIComponent(`/products/${product.id}`)}`,
+      );
+      return;
+    }
+    if (pending) return;
+    setPending(true);
+    try {
+      await cart.addItem(product.id, 1);
+    } catch (error) {
+      notify(error.message, "error");
+    } finally {
+      setPending(false);
+    }
+  }
   return (
     <article className="product-card h-100">
       <div className="product-photo">
@@ -64,20 +83,11 @@ export function ProductCard({ product }) {
               className="mini-btn"
               type="button"
               disabled={unavailable || product.stock < 1}
-              aria-label={`Add ${product.name} to demonstration bag`}
-              onClick={() => {
-                if (!user) {
-                  navigate(
-                    `/login?returnTo=${encodeURIComponent(`/products/${product.id}`)}`,
-                  );
-                  return;
-                }
-                try {
-                  cart.addItem(product.id, 1);
-                } catch (error) {
-                  notify(error.message, "error");
-                }
-              }}
+              aria-label={`Add ${product.name} to bag`}
+              disabled={
+                pending || cart.pending || unavailable || product.stock < 1
+              }
+              onClick={addToBag}
             >
               +
             </button>

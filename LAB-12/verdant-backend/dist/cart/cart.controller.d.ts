@@ -4,67 +4,47 @@ import { CartItemDto, QuantityDto } from '../common/request-validation.pipe.js';
 export declare class CartController {
     private readonly cart;
     constructor(cart: CartService);
-    get(user: AuthenticatedUser): {
-        items: ({
+    get(user: AuthenticatedUser): Promise<{
+        items: {
             productId: number;
             quantity: number;
-            product: import("../products/product.entity.js").Product;
+            product: import("../products/product.entity.js").Product | null;
             lineTotal: number;
-        } | {
-            productId: number;
-            quantity: number;
-            product: null;
-            lineTotal: number;
-        })[];
+        }[];
         itemCount: number;
         subtotal: number;
-    };
-    add(user: AuthenticatedUser, body: CartItemDto): {
-        items: ({
+    }>;
+    add(user: AuthenticatedUser, body: CartItemDto): Promise<{
+        items: {
             productId: number;
             quantity: number;
-            product: import("../products/product.entity.js").Product;
+            product: import("../products/product.entity.js").Product | null;
             lineTotal: number;
-        } | {
-            productId: number;
-            quantity: number;
-            product: null;
-            lineTotal: number;
-        })[];
+        }[];
         itemCount: number;
         subtotal: number;
-    };
-    update(user: AuthenticatedUser, id: number, body: QuantityDto): {
-        items: ({
+    }>;
+    update(user: AuthenticatedUser, id: number, body: QuantityDto): Promise<{
+        items: {
             productId: number;
             quantity: number;
-            product: import("../products/product.entity.js").Product;
+            product: import("../products/product.entity.js").Product | null;
             lineTotal: number;
-        } | {
-            productId: number;
-            quantity: number;
-            product: null;
-            lineTotal: number;
-        })[];
+        }[];
         itemCount: number;
         subtotal: number;
-    };
-    remove(user: AuthenticatedUser, id: number): {
-        items: ({
+    }>;
+    remove(user: AuthenticatedUser, id: number): Promise<{
+        items: {
             productId: number;
             quantity: number;
-            product: import("../products/product.entity.js").Product;
+            product: import("../products/product.entity.js").Product | null;
             lineTotal: number;
-        } | {
-            productId: number;
-            quantity: number;
-            product: null;
-            lineTotal: number;
-        })[];
+        }[];
         itemCount: number;
         subtotal: number;
-    };
-    clear(user: AuthenticatedUser): {
+    }>;
+    clear(user: AuthenticatedUser): Promise<{
         message: string;
-    };
+    }>;
 }

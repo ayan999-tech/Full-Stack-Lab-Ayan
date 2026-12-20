@@ -6,7 +6,7 @@ export function ProtectedRoute() {
   const { status, isAuthenticated } = useAuth();
   const location = useLocation();
   if (status === "initializing")
-    return <LoadingState label="Restoring this tab's demo session" />;
+    return <LoadingState label="Checking your session" />;
   if (!isAuthenticated)
     return (
       <Navigate

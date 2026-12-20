@@ -23,9 +23,9 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">75% </span>
+                <span class="strong">12.5% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>6/8</span>
+                <span class='fraction'>1/8</span>
             </div>
         
             
@@ -37,16 +37,16 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">71.42% </span>
+                <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>5/7</span>
+                <span class='fraction'>0/7</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">75% </span>
+                <span class="strong">12.5% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>6/8</span>
+                <span class='fraction'>1/8</span>
             </div>
         
             
@@ -61,7 +61,7 @@
             </div>
         </template>
     </div>
-    <div class='status-line medium'></div>
+    <div class='status-line low'></div>
     <pre><table class="coverage">
 <tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
 <a name='L2'></a><a href='#L2'>2</a>
@@ -115,13 +115,13 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">2x</span>
-<span class="cline-any cline-yes">20x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">5x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -130,13 +130,13 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -157,27 +157,27 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 @ApiTags('Orders')
 @ApiBearerAuth()
 export class OrdersController {
-  constructor(private readonly orders: OrdersService) {}
-  @Post() create(@CurrentUser() user: AuthenticatedUser) {
-    return this.orders.create(user.id);
+<span class="fstat-no" title="function not covered" >  constructor(p</span>rivate readonly <span class="cstat-no" title="statement not covered" >orders: OrdersService) {</span>}
+<span class="fstat-no" title="function not covered" >  @P</span>ost() create(@CurrentUser() user: AuthenticatedUser) {
+<span class="cstat-no" title="statement not covered" >    return this.orders.create(user.id);</span>
   }
-  @Get('my-orders') mine(@CurrentUser() user: AuthenticatedUser) {
-    return this.orders.findMine(user.id);
+<span class="fstat-no" title="function not covered" >  @G</span>et('my-orders') mine(@CurrentUser() user: AuthenticatedUser) {
+<span class="cstat-no" title="statement not covered" >    return this.orders.findMine(user.id);</span>
   }
 <span class="fstat-no" title="function not covered" >  @R</span>oles('admin') @Get() all() {
 <span class="cstat-no" title="statement not covered" >    return this.orders.findAll();</span>
   }
-  @Get(':id') one(
+<span class="fstat-no" title="function not covered" >  @G</span>et(':id') one(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', PositiveIntPipe) id: number,
   ) {
-    return this.orders.findOne(id, user.id, user.role === 'admin');
+<span class="cstat-no" title="statement not covered" >    return this.orders.findOne(id, user.id, user.role === 'admin');</span>
   }
-  @Patch(':id/cancel') cancel(
+<span class="fstat-no" title="function not covered" >  @P</span>atch(':id/cancel') cancel(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', PositiveIntPipe) id: number,
   ) {
-    return this.orders.cancel(id, user.id, user.role === 'admin');
+<span class="cstat-no" title="statement not covered" >    return this.orders.cancel(id, user.id, user.role === 'admin');</span>
   }
 <span class="fstat-no" title="function not covered" >  @R</span>oles('admin') @Patch(':id/status') updateStatus(
     @Param('id', PositiveIntPipe) id: number,
@@ -193,7 +193,7 @@ export class OrdersController {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-29T08:04:06.936Z
+                at 2026-12-20T14:19:16.444Z
             </div>
         <script src="../../prettify.js"></script>
         <script>

@@ -23,9 +23,9 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">88.88% </span>
+                <span class="strong">11.11% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>8/9</span>
+                <span class='fraction'>1/9</span>
             </div>
         
             
@@ -37,16 +37,16 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">87.5% </span>
+                <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>7/8</span>
+                <span class='fraction'>0/8</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">88.88% </span>
+                <span class="strong">11.11% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>8/9</span>
+                <span class='fraction'>1/9</span>
             </div>
         
             
@@ -61,7 +61,7 @@
             </div>
         </template>
     </div>
-    <div class='status-line high'></div>
+    <div class='status-line low'></div>
     <pre><table class="coverage">
 <tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
 <a name='L2'></a><a href='#L2'>2</a>
@@ -150,25 +150,25 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">2x</span>
-<span class="cline-any cline-yes">20x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">2x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -181,7 +181,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -191,14 +191,14 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import {
@@ -220,24 +220,24 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 @Controller('products')
 @ApiTags('Products')
 export class ProductsController {
-  constructor(private readonly productsService: ProductsService) {}
+<span class="fstat-no" title="function not covered" >  constructor(p</span>rivate readonly <span class="cstat-no" title="statement not covered" >productsService: ProductsService) {</span>}
 &nbsp;
-  @Public()
+<span class="fstat-no" title="function not covered" >  @P</span>ublic()
   @Get()
   findAll() {
-    return this.productsService.findAll();
+<span class="cstat-no" title="statement not covered" >    return this.productsService.findAll();</span>
   }
 &nbsp;
-  @Public()
+<span class="fstat-no" title="function not covered" >  @P</span>ublic()
   @Get('featured')
   findFeatured() {
-    return this.productsService.findFeatured();
+<span class="cstat-no" title="statement not covered" >    return this.productsService.findFeatured();</span>
   }
 &nbsp;
-  @Public()
+<span class="fstat-no" title="function not covered" >  @P</span>ublic()
   @Get('category/:category')
   findByCategory(@Param('category') category: string) {
-    return this.productsService.findByCategory(category);
+<span class="cstat-no" title="statement not covered" >    return this.productsService.findByCategory(category);</span>
   }
 &nbsp;
 <span class="fstat-no" title="function not covered" >  @P</span>ublic()
@@ -246,28 +246,28 @@ export class ProductsController {
 <span class="cstat-no" title="statement not covered" >    return this.productsService.findOne(id);</span>
   }
 &nbsp;
-  @Roles('admin')
+<span class="fstat-no" title="function not covered" >  @R</span>oles('admin')
   @Post()
   @ApiBearerAuth()
   create(@Body() createProductDto: CreateProductDto) {
-    return this.productsService.create(createProductDto);
+<span class="cstat-no" title="statement not covered" >    return this.productsService.create(createProductDto);</span>
   }
 &nbsp;
-  @Roles('admin')
+<span class="fstat-no" title="function not covered" >  @R</span>oles('admin')
   @Put(':id')
   @ApiBearerAuth()
   update(
     @Param('id', PositiveIntPipe) id: number,
     @Body() updateProductDto: UpdateProductDto,
   ) {
-    return this.productsService.update(id, updateProductDto);
+<span class="cstat-no" title="statement not covered" >    return this.productsService.update(id, updateProductDto);</span>
   }
 &nbsp;
-  @Roles('admin')
+<span class="fstat-no" title="function not covered" >  @R</span>oles('admin')
   @Delete(':id')
   @ApiBearerAuth()
   remove(@Param('id', PositiveIntPipe) id: number) {
-    return this.productsService.remove(id);
+<span class="cstat-no" title="statement not covered" >    return this.productsService.remove(id);</span>
   }
 }
 &nbsp;</pre></td></tr></table></pre>
@@ -277,7 +277,7 @@ export class ProductsController {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-29T08:04:06.936Z
+                at 2026-12-20T14:19:16.444Z
             </div>
         <script src="../../prettify.js"></script>
         <script>

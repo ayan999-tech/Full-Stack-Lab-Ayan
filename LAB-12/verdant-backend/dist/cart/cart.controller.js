@@ -33,8 +33,8 @@ let CartController = class CartController {
     remove(user, id) {
         return this.cart.remove(user.id, id);
     }
-    clear(user) {
-        this.cart.clear(user.id);
+    async clear(user) {
+        await this.cart.clear(user.id);
         return { message: 'Cart cleared' };
     }
 };
@@ -75,7 +75,7 @@ __decorate([
     __param(0, CurrentUser()),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [Object]),
-    __metadata("design:returntype", void 0)
+    __metadata("design:returntype", Promise)
 ], CartController.prototype, "clear", null);
 CartController = __decorate([
     Controller('cart'),

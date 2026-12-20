@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import type { ArgumentMetadata } from '@nestjs/common';
+import type { ArgumentMetadata, Type } from '@nestjs/common';
 import { CreateProductDto } from '../products/dto/create-product.dto.js';
 import { UpdateProductDto } from '../products/dto/update-product.dto.js';
 import { RequestValidationPipe } from './request-validation.pipe.js';
@@ -62,7 +62,7 @@ describe('request validation and identifier pipes', () => {
     );
   });
 
-  const metadataFor = (metatype: Function): ArgumentMetadata => ({
+  const metadataFor = (metatype: Type): ArgumentMetadata => ({
     type: 'body',
     metatype,
     data: undefined,

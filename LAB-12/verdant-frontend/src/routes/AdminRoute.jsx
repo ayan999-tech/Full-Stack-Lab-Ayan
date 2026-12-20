@@ -6,7 +6,7 @@ export function AdminRoute() {
   const { status, user } = useAuth();
   const location = useLocation();
   if (status === "initializing")
-    return <LoadingState label="Checking demo access" />;
+    return <LoadingState label="Checking administrator access" />;
   if (!user)
     return (
       <Navigate

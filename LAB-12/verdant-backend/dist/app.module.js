@@ -19,6 +19,7 @@ import { AuthenticationGuard, RolesGuard } from './common/auth.guards.js';
 import { RequestIdMiddleware } from './common/request-id.middleware.js';
 import { ApiExceptionFilter, RequestTimingInterceptor, } from './common/lifecycle.components.js';
 import { HealthController } from './health.controller.js';
+import { DatabaseModule } from './database/database.module.js';
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 let AppModule = class AppModule {
     configure(consumer) {
@@ -35,6 +36,7 @@ AppModule = __decorate([
                 appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
                 serviceId: 'verdant-backend',
             }),
+            DatabaseModule,
             ProductsModule,
             CategoriesModule,
             CartModule,

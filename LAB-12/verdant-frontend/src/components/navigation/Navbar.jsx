@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { BrandLogo } from "../branding/BrandLogo.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useCart } from "../../context/CartContext.jsx";
+import { useNotifications } from "../../context/NotificationContext.jsx";
 
 const links = [
   ["Home", "/"],
@@ -18,6 +19,7 @@ export function Navbar() {
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const { notify } = useNotifications();
   const cart = useCart();
   function search(event) {
     event.preventDefault();
@@ -89,10 +91,15 @@ export function Navbar() {
                 <button
                   className="nav-link px-2"
                   type="button"
-                  onClick={() => {
-                    logout();
+                  onClick={async () => {
+                    const result = await logout();
                     setOpen(false);
                     navigate("/");
+                    if (!result.revoked)
+                      notify(
+                        "Signed out on this device, but server revocation could not be confirmed. Sign in again to continue.",
+                        "error",
+                      );
                   }}
                 >
                   Sign out

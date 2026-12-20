@@ -23,9 +23,9 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">100% </span>
+                <span class="strong">12.5% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>8/8</span>
+                <span class='fraction'>1/8</span>
             </div>
         
             
@@ -37,16 +37,16 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">100% </span>
+                <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>6/6</span>
+                <span class='fraction'>0/6</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">100% </span>
+                <span class="strong">12.5% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>8/8</span>
+                <span class='fraction'>1/8</span>
             </div>
         
             
@@ -61,7 +61,7 @@
             </div>
         </template>
     </div>
-    <div class='status-line high'></div>
+    <div class='status-line low'></div>
     <pre><table class="coverage">
 <tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
 <a name='L2'></a><a href='#L2'>2</a>
@@ -130,33 +130,33 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">2x</span>
-<span class="cline-any cline-yes">20x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">6x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">2x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">3x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">2x</span>
-<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import {
@@ -179,32 +179,32 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 @ApiTags('Cart')
 @ApiBearerAuth()
 export class CartController {
-  constructor(private readonly cart: CartService) {}
-  @Get() get(@CurrentUser() user: AuthenticatedUser) {
-    return this.cart.get(user.id);
+<span class="fstat-no" title="function not covered" >  constructor(p</span>rivate readonly <span class="cstat-no" title="statement not covered" >cart: CartService) {</span>}
+<span class="fstat-no" title="function not covered" >  @G</span>et() get(@CurrentUser() user: AuthenticatedUser) {
+<span class="cstat-no" title="statement not covered" >    return this.cart.get(user.id);</span>
   }
-  @Post('items') add(
+<span class="fstat-no" title="function not covered" >  @P</span>ost('items') add(
     @CurrentUser() user: AuthenticatedUser,
     @Body() body: CartItemDto,
   ) {
-    return this.cart.add(user.id, body.productId, body.quantity);
+<span class="cstat-no" title="statement not covered" >    return this.cart.add(user.id, body.productId, body.quantity);</span>
   }
-  @Patch('items/:productId') update(
+<span class="fstat-no" title="function not covered" >  @P</span>atch('items/:productId') update(
     @CurrentUser() user: AuthenticatedUser,
     @Param('productId', PositiveIntPipe) id: number,
     @Body() body: QuantityDto,
   ) {
-    return this.cart.update(user.id, id, body.quantity);
+<span class="cstat-no" title="statement not covered" >    return this.cart.update(user.id, id, body.quantity);</span>
   }
-  @Delete('items/:productId') remove(
+<span class="fstat-no" title="function not covered" >  @D</span>elete('items/:productId') remove(
     @CurrentUser() user: AuthenticatedUser,
     @Param('productId', PositiveIntPipe) id: number,
   ) {
-    return this.cart.remove(user.id, id);
+<span class="cstat-no" title="statement not covered" >    return this.cart.remove(user.id, id);</span>
   }
-  @Delete() clear(@CurrentUser() user: AuthenticatedUser) {
-    this.cart.clear(user.id);
-    return { message: 'Cart cleared' };
+<span class="fstat-no" title="function not covered" >  @D</span>elete() async clear(@CurrentUser() user: AuthenticatedUser) {
+<span class="cstat-no" title="statement not covered" >    await this.cart.clear(user.id);</span>
+<span class="cstat-no" title="statement not covered" >    return { message: 'Cart cleared' };</span>
   }
 }
 &nbsp;</pre></td></tr></table></pre>
@@ -214,7 +214,7 @@ export class CartController {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-29T08:04:06.936Z
+                at 2026-12-20T14:19:16.444Z
             </div>
         <script src="../../prettify.js"></script>
         <script>

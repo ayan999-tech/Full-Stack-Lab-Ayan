@@ -7,6 +7,7 @@ export default defineConfig({
   test: {
     globals: true,
     root: './',
+    setupFiles: ['./src/test-env.ts'],
     include: ['**/*.spec.ts'],
     coverage: {
       include: ['src/**/*.ts'],

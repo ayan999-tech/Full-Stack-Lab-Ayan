@@ -33,8 +33,8 @@ export class AuthController {
   }
   @Post('logout')
   @ApiBearerAuth()
-  logout(@Req() request: Request) {
-    this.auth.logout(request.headers.authorization?.slice(7) ?? '');
+  async logout(@Req() request: Request) {
+    await this.auth.logout(request.headers.authorization?.slice(7) ?? '');
     return { message: 'Logged out' };
   }
 }

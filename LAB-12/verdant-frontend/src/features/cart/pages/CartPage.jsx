@@ -4,10 +4,23 @@ import { useNotifications } from "../../../context/NotificationContext.jsx";
 import { formatPrice } from "../../products/productModel.js";
 import { formatCents } from "../../../utils/currency.js";
 import { IMAGE_FALLBACK } from "../../../config/assets.js";
+import {
+  ErrorState,
+  LoadingState,
+} from "../../../components/feedback/DataState.jsx";
 
 export default function CartPage() {
   const cart = useCart();
   const { notify } = useNotifications();
+  if (cart.loading) return <LoadingState label="Loading your bag" />;
+  if (cart.error) return <ErrorState error={cart.error} retry={cart.refresh} />;
+  async function mutate(operation) {
+    try {
+      await operation();
+    } catch (error) {
+      notify(error.message, "error");
+    }
+  }
   if (cart.isEmpty)
     return (
       <section className="section-pad">
@@ -69,14 +82,12 @@ export default function CartPage() {
                       <button
                         type="button"
                         aria-label={`Decrease ${item.name} quantity`}
-                        disabled={item.quantity <= 1}
-                        onClick={() => {
-                          try {
-                            cart.updateQuantity(item.id, item.quantity - 1);
-                          } catch (error) {
-                            notify(error.message, "error");
-                          }
-                        }}
+                        disabled={cart.pending || item.quantity <= 1}
+                        onClick={() =>
+                          mutate(() =>
+                            cart.updateQuantity(item.id, item.quantity - 1),
+                          )
+                        }
                       >
                         −
                       </button>
@@ -84,14 +95,12 @@ export default function CartPage() {
                       <button
                         type="button"
                         aria-label={`Increase ${item.name} quantity`}
-                        disabled={item.quantity >= item.stock}
-                        onClick={() => {
-                          try {
-                            cart.updateQuantity(item.id, item.quantity + 1);
-                          } catch (error) {
-                            notify(error.message, "error");
-                          }
-                        }}
+                        disabled={cart.pending || item.quantity >= item.stock}
+                        onClick={() =>
+                          mutate(() =>
+                            cart.updateQuantity(item.id, item.quantity + 1),
+                          )
+                        }
                       >
                         +
                       </button>
@@ -105,7 +114,8 @@ export default function CartPage() {
                   <button
                     type="button"
                     className="btn btn-link text-danger p-0 mt-3"
-                    onClick={() => cart.removeItem(item.id)}
+                    disabled={cart.pending}
+                    onClick={() => mutate(() => cart.removeItem(item.id))}
                   >
                     Remove
                   </button>
@@ -115,14 +125,14 @@ export default function CartPage() {
           </div>
           <aside className="col-lg-4">
             <div className="summary-card">
-              <h2 className="h5">Demo order summary</h2>
+              <h2 className="h5">Order summary</h2>
               <div className="summary-line">
                 <span>Subtotal</span>
                 <span>{formatCents(cart.subtotalCents)}</span>
               </div>
               <p className="small text-white-50">
-                Demo order. No shipping, tax, discount, or real payment is
-                calculated.
+                This academic order flow does not collect payment or delivery
+                details.
               </p>
               <div className="summary-total">
                 <span>Total</span>
@@ -142,14 +152,15 @@ export default function CartPage() {
                   }
                 }}
               >
-                Review demo checkout
+                Review checkout
               </Link>
               <button
                 className="btn btn-outline-light w-100 mt-2"
                 type="button"
+                disabled={cart.pending}
                 onClick={() => {
-                  if (window.confirm("Clear all items from this demo bag?"))
-                    cart.clearCart();
+                  if (window.confirm("Clear all items from your bag?"))
+                    mutate(() => cart.clearCart());
                 }}
               >
                 Clear bag

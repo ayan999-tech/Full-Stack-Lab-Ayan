@@ -1,7 +1,7 @@
-import { productsService } from "../../services/local/productsService.js";
+import { productsApi } from "../../services/api/products.api.js";
 
-export const getProducts = () => productsService.list();
-export const getFeaturedProducts = () => productsService.featured();
+export const getProducts = (options) => productsApi.list(options);
+export const getFeaturedProducts = (options) => productsApi.featured(options);
 export const getProductsByCategory = (category) =>
-  productsService.byCategory(category);
-export const getProduct = (id) => productsService.get(id);
+  productsApi.byCategory(category);
+export const getProduct = (id) => productsApi.get(id);

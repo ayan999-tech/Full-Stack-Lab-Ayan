@@ -4,20 +4,23 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
 import {
   randomBytes,
   scrypt as scryptCallback,
   timingSafeEqual,
 } from 'node:crypto';
 import { promisify } from 'node:util';
+import { DataSource, Repository } from 'typeorm';
+import { AuthSessionEntity, UserEntity } from '../database/entities.js';
 import type { UserRole } from '../common/auth.types.js';
 
 const scrypt = promisify(scryptCallback);
-export interface UserRecord {
+export type UserRecord = UserEntity;
+export interface PublicUser {
   id: number;
   name: string;
   email: string;
-  passwordHash: string;
   role: UserRole;
   active: boolean;
   createdAt: Date;
@@ -25,44 +28,35 @@ export interface UserRecord {
 
 @Injectable()
 export class UsersService {
-  private readonly users = new Map<number, UserRecord>();
-  private nextId = 1;
+  constructor(
+    @InjectRepository(UserEntity)
+    private readonly users: Repository<UserEntity>,
+    private readonly dataSource: DataSource,
+  ) {}
 
   async create(
     name: string,
     email: string,
     password: string,
-  ): Promise<Omit<UserRecord, 'passwordHash'>> {
-    if (this.users.size >= 100_000)
-      throw new ConflictException('In-memory user capacity reached');
+  ): Promise<PublicUser> {
     const normalizedEmail = email.trim().toLowerCase();
-    if (
-      [...this.users.values()].some((user) => user.email === normalizedEmail)
-    ) {
-      throw new ConflictException('An account with this email already exists');
+    const passwordHash = await this.hashPassword(password);
+    try {
+      const user = this.users.create({
+        name: name.trim(),
+        email: normalizedEmail,
+        passwordHash,
+        role: 'customer',
+        active: true,
+      });
+      return this.toPublic(await this.users.save(user));
+    } catch (error) {
+      if (this.isUniqueViolation(error))
+        throw new ConflictException(
+          'An account with this email already exists',
+        );
+      throw error;
     }
-    if (this.users.size >= 100_000)
-      throw new ConflictException('In-memory user capacity reached');
-    const salt = randomBytes(16);
-    const derived = (await scrypt(password, salt, 64)) as Buffer;
-    if (
-      [...this.users.values()].some((user) => user.email === normalizedEmail)
-    ) {
-      throw new ConflictException('An account with this email already exists');
-    }
-    if (this.users.size >= 100_000)
-      throw new ConflictException('In-memory user capacity reached');
-    const user: UserRecord = {
-      id: this.nextId++,
-      name: name.trim(),
-      email: normalizedEmail,
-      passwordHash: `scrypt$${salt.toString('hex')}$${derived.toString('hex')}`,
-      role: 'customer',
-      active: true,
-      createdAt: new Date(),
-    };
-    this.users.set(user.id, user);
-    return this.toPublic(user);
   }
 
   async createDevelopmentAdmin(
@@ -70,31 +64,92 @@ export class UsersService {
     email: string,
     password: string,
   ): Promise<void> {
-    if (this.users.size >= 100_000)
-      throw new ConflictException('In-memory user capacity reached');
     const normalizedEmail = email.trim().toLowerCase();
-    if (this.findByEmail(normalizedEmail)) return;
-    const salt = randomBytes(16);
-    const derived = (await scrypt(password, salt, 64)) as Buffer;
-    if (this.findByEmail(normalizedEmail)) return;
-    if (this.users.size >= 100_000)
-      throw new ConflictException('In-memory user capacity reached');
-    const user: UserRecord = {
-      id: this.nextId++,
-      name: name.trim(),
-      email: normalizedEmail,
-      passwordHash: `scrypt$${salt.toString('hex')}$${derived.toString('hex')}`,
-      role: 'admin',
-      active: true,
-      createdAt: new Date(),
-    };
-    this.users.set(user.id, user);
+    const existing = await this.findByEmail(normalizedEmail);
+    if (existing) {
+      if (existing.role !== 'admin')
+        throw new ConflictException(
+          'Configured administrator email belongs to a customer account',
+        );
+      return;
+    }
+    const passwordHash = await this.hashPassword(password);
+    try {
+      await this.users.save(
+        this.users.create({
+          name: name.trim(),
+          email: normalizedEmail,
+          passwordHash,
+          role: 'admin',
+          active: true,
+        }),
+      );
+    } catch (error) {
+      if (!this.isUniqueViolation(error)) throw error;
+      const raced = await this.findByEmail(normalizedEmail);
+      if (!raced || raced.role !== 'admin')
+        throw new ConflictException(
+          'Configured administrator email belongs to a customer account',
+        );
+    }
   }
 
-  updateName(id: number, name: string): Omit<UserRecord, 'passwordHash'> {
-    const user = this.findById(id);
-    user.name = name.trim();
-    return this.toPublic(user);
+  async updateName(id: number, name: string): Promise<PublicUser> {
+    const result = await this.users.update({ id }, { name: name.trim() });
+    if (!result.affected) throw new NotFoundException('User not found');
+    return this.toPublic(await this.findById(id));
+  }
+
+  async findByEmail(email: string): Promise<UserEntity | undefined> {
+    return (
+      (await this.users.findOne({
+        where: { email: email.trim().toLowerCase() },
+      })) ?? undefined
+    );
+  }
+
+  async findForAuthentication(email: string): Promise<UserEntity | undefined> {
+    return (
+      (await this.users
+        .createQueryBuilder('user')
+        .addSelect('user.passwordHash')
+        .where('user.email = :email', { email: email.trim().toLowerCase() })
+        .getOne()) ?? undefined
+    );
+  }
+
+  async findById(id: number): Promise<UserEntity> {
+    const user = await this.users.findOne({ where: { id } });
+    if (!user) throw new NotFoundException('User not found');
+    return user;
+  }
+
+  async verifyPassword(user: UserEntity, password: string): Promise<boolean> {
+    const selected = user.passwordHash
+      ? user
+      : await this.findForAuthentication(user.email);
+    return (
+      !!selected?.passwordHash &&
+      this.checkPassword(selected.passwordHash, password)
+    );
+  }
+
+  async checkPassword(encoded: string, password: string): Promise<boolean> {
+    const [, saltHex, hashHex] = encoded.split('$');
+    if (!saltHex || !hashHex) return false;
+    try {
+      const expected = Buffer.from(hashHex, 'hex');
+      const actual = (await scrypt(
+        password,
+        Buffer.from(saltHex, 'hex'),
+        expected.length,
+      )) as Buffer;
+      return (
+        expected.length === actual.length && timingSafeEqual(expected, actual)
+      );
+    } catch {
+      return false;
+    }
   }
 
   async changePassword(
@@ -102,55 +157,85 @@ export class UsersService {
     currentPassword: string,
     newPassword: string,
   ): Promise<void> {
-    const user = this.findById(id);
-    if (!(await this.verifyPassword(user, currentPassword))) {
+    const initial = await this.findForAuthenticationById(id);
+    if (
+      !initial ||
+      !(await this.checkPassword(initial.passwordHash, currentPassword))
+    )
       throw new UnauthorizedException('Current password is incorrect');
-    }
     if (
       newPassword.length < 10 ||
       newPassword.length > 128 ||
       newPassword === currentPassword
-    ) {
+    )
       throw new ConflictException(
         'New password must be 10–128 characters and differ from the current password',
       );
-    }
-    const salt = randomBytes(16);
-    const derived = (await scrypt(newPassword, salt, 64)) as Buffer;
-    user.passwordHash = `scrypt$${salt.toString('hex')}$${derived.toString('hex')}`;
+    const newHash = await this.hashPassword(newPassword);
+    await this.dataSource.transaction(async (manager) => {
+      const repo = manager.getRepository(UserEntity);
+      const locked = await repo
+        .createQueryBuilder('user')
+        .setLock('pessimistic_write')
+        .addSelect('user.passwordHash')
+        .where('user.id = :id', { id })
+        .getOne();
+      if (!locked) throw new NotFoundException('User not found');
+      if (
+        locked.credentialVersion !== initial.credentialVersion ||
+        locked.passwordHash !== initial.passwordHash
+      )
+        throw new UnauthorizedException('Current password is incorrect');
+      locked.passwordHash = newHash;
+      locked.credentialVersion += 1;
+      await repo.save(locked);
+      await manager
+        .getRepository(AuthSessionEntity)
+        .createQueryBuilder()
+        .update()
+        .set({ revokedAt: new Date() })
+        .where('user_id = :id AND revoked_at IS NULL', { id })
+        .execute();
+    });
   }
 
-  findByEmail(email: string): UserRecord | undefined {
-    return [...this.users.values()].find(
-      (user) => user.email === email.trim().toLowerCase(),
+  async listPublic(): Promise<PublicUser[]> {
+    return (await this.users.find({ order: { id: 'ASC' } })).map((user) =>
+      this.toPublic(user),
     );
   }
-  findById(id: number): UserRecord {
-    const user = this.users.get(id);
-    if (!user) throw new NotFoundException('User not found');
-    return user;
+
+  toPublic(user: UserEntity): PublicUser {
+    return {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      active: user.active,
+      createdAt: user.createdAt,
+    };
   }
-  verifyPassword(user: UserRecord, password: string): Promise<boolean> {
-    return this.checkPassword(user.passwordHash, password);
+
+  private async findForAuthenticationById(
+    id: number,
+  ): Promise<UserEntity | null> {
+    return this.users
+      .createQueryBuilder('user')
+      .addSelect('user.passwordHash')
+      .where('user.id = :id', { id })
+      .getOne();
   }
-  async checkPassword(encoded: string, password: string): Promise<boolean> {
-    const [, saltHex, hashHex] = encoded.split('$');
-    if (!saltHex || !hashHex) return false;
-    const expected = Buffer.from(hashHex, 'hex');
-    const actual = (await scrypt(
-      password,
-      Buffer.from(saltHex, 'hex'),
-      expected.length,
-    )) as Buffer;
+  private async hashPassword(password: string): Promise<string> {
+    const salt = randomBytes(16);
+    const derived = (await scrypt(password, salt, 64)) as Buffer;
+    return `scrypt$${salt.toString('hex')}$${derived.toString('hex')}`;
+  }
+  private isUniqueViolation(error: unknown): boolean {
     return (
-      expected.length === actual.length && timingSafeEqual(expected, actual)
+      !!error &&
+      typeof error === 'object' &&
+      'code' in error &&
+      (error as { code?: string }).code === '23505'
     );
-  }
-  toPublic(user: UserRecord): Omit<UserRecord, 'passwordHash'> {
-    const { passwordHash: _secret, ...safe } = user;
-    return { ...safe, createdAt: new Date(safe.createdAt) };
-  }
-  listPublic(): Omit<UserRecord, 'passwordHash'>[] {
-    return [...this.users.values()].map((user) => this.toPublic(user));
   }
 }

@@ -4,187 +4,141 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
     else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
     return c > 3 && r && Object.defineProperty(target, key, r), r;
 };
+var __metadata = (this && this.__metadata) || function (k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+};
+var __param = (this && this.__param) || function (paramIndex, decorator) {
+    return function (target, key) { decorator(target, key, paramIndex); }
+};
 import { BadRequestException, Injectable, NotFoundException, } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { DataSource, IsNull, Repository } from 'typeorm';
+import { CategoryEntity, ProductEntity } from '../database/entities.js';
 import { MAX_PRODUCT_STOCK } from './product.entity.js';
 let ProductsService = class ProductsService {
-    validCategories = new Set(['Audio', 'Travel', 'Home', 'Workspace', 'Apparel', 'Wellness'].map((category) => category.toLowerCase()));
-    products = [
-        {
-            id: 1,
-            name: 'Studio Loop Headphones',
-            category: 'Audio',
-            price: 89,
-            stock: 50,
-            description: 'Calm, immersive sound in a soft-touch finish.',
-            imageUrl: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e',
-            isFeatured: true,
-            createdAt: new Date(),
-        },
-        {
-            id: 2,
-            name: 'Olive Daypack',
-            category: 'Travel',
-            price: 74,
-            stock: 30,
-            description: 'A durable everyday carry with room to breathe.',
-            imageUrl: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62',
-            isFeatured: false,
-            createdAt: new Date(),
-        },
-        {
-            id: 3,
-            name: 'Morning Mug',
-            category: 'Home',
-            price: 28,
-            stock: 100,
-            description: 'Hand-finished stoneware for slower first sips.',
-            imageUrl: 'https://images.unsplash.com/photo-1514228742587-6b1558fcca3d',
-            isFeatured: true,
-            createdAt: new Date(),
-        },
-        {
-            id: 4,
-            name: 'Arc Desk Lamp',
-            category: 'Workspace',
-            price: 54,
-            stock: 40,
-            description: 'Soft directional light for focused work.',
-            imageUrl: 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c',
-            isFeatured: false,
-            createdAt: new Date(),
-        },
-        {
-            id: 5,
-            name: 'Daily Overshirt',
-            category: 'Apparel',
-            price: 62,
-            stock: 60,
-            description: 'Easy layers in breathable brushed cotton.',
-            imageUrl: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab',
-            isFeatured: false,
-            createdAt: new Date(),
-        },
-        {
-            id: 6,
-            name: 'Clear Flow Bottle',
-            category: 'Wellness',
-            price: 27,
-            stock: 80,
-            description: 'Clean hydration with a satisfying glass weight.',
-            imageUrl: 'https://images.unsplash.com/photo-1602143407151-7111542de6e8',
-            isFeatured: false,
-            createdAt: new Date(),
-        },
-        {
-            id: 7,
-            name: 'Field Notes No. 04',
-            category: 'Workspace',
-            price: 19,
-            stock: 120,
-            description: 'Paper that invites the next good idea to land.',
-            imageUrl: 'https://images.unsplash.com/photo-1544816155-12df9643f363',
-            isFeatured: true,
-            createdAt: new Date(),
-        },
-        {
-            id: 8,
-            name: 'Pack Smart Organizer',
-            category: 'Travel',
-            price: 39,
-            stock: 55,
-            description: 'Small compartments for a calmer departure.',
-            imageUrl: 'https://images.unsplash.com/photo-1553531384-cc64ac80f931',
-            isFeatured: false,
-            createdAt: new Date(),
-        },
-    ];
-    nextId = 9;
-    findAll() {
-        return this.products.map((product) => this.copy(product));
+    products;
+    categories;
+    dataSource;
+    constructor(products, categories, dataSource) {
+        this.products = products;
+        this.categories = categories;
+        this.dataSource = dataSource;
     }
-    findOne(id) {
-        const product = this.products.find((p) => p.id === id);
-        if (!product)
+    async findAll() {
+        return (await this.products.find({
+            where: { deletedAt: IsNull() },
+            relations: { category: true },
+            order: { id: 'ASC' },
+        })).map((row) => this.map(row));
+    }
+    async findOne(id) {
+        const row = await this.products.findOne({
+            where: { id, deletedAt: IsNull() },
+            relations: { category: true },
+        });
+        if (!row)
             throw new NotFoundException(`Product with id ${id} not found`);
-        return this.copy(product);
+        return this.map(row);
     }
-    findByCategory(category) {
-        return this.products
-            .filter((p) => p.category.toLowerCase() === category.toLowerCase())
-            .map((product) => this.copy(product));
+    async findByCategory(category) {
+        return (await this.products
+            .createQueryBuilder('product')
+            .innerJoinAndSelect('product.category', 'category')
+            .where('product.deleted_at IS NULL')
+            .andWhere('lower(trim(category.name)) = lower(trim(:category))', {
+            category,
+        })
+            .orderBy('product.id', 'ASC')
+            .getMany()).map((row) => this.map(row));
     }
-    findFeatured() {
-        return this.products
-            .filter((p) => p.isFeatured)
-            .map((product) => this.copy(product));
+    async findFeatured() {
+        return (await this.products.find({
+            where: { isFeatured: true, deletedAt: IsNull() },
+            relations: { category: true },
+            order: { id: 'ASC' },
+        })).map((row) => this.map(row));
     }
-    create(dto) {
-        if (this.products.length >= 10_000)
-            throw new BadRequestException('In-memory product capacity reached');
+    async create(dto) {
         this.assertProductFields(dto);
-        this.assertCategory(dto.category);
-        const product = {
-            id: this.nextId++,
+        const category = await this.categories
+            .createQueryBuilder('category')
+            .setLock('pessimistic_read')
+            .where('lower(trim(category.name)) = lower(trim(:name))', {
+            name: dto.category,
+        })
+            .getOne();
+        if (!category)
+            throw new BadRequestException('Category does not exist');
+        const row = this.products.create({
+            categoryId: category.id,
             name: dto.name.trim(),
-            category: dto.category.trim(),
-            price: dto.price,
+            price: dto.price.toFixed(2),
             stock: dto.stock,
             description: dto.description.trim(),
             imageUrl: dto.imageUrl,
             isFeatured: dto.isFeatured,
-            createdAt: new Date(),
-        };
-        this.products.push(product);
-        return this.copy(product);
+            deletedAt: null,
+        });
+        return this.map(await this.products.save(row, { reload: true }).then(async (saved) => this.products.findOneOrFail({
+            where: { id: saved.id },
+            relations: { category: true },
+        })));
     }
-    update(id, dto) {
-        const product = this.products.find((entry) => entry.id === id);
-        if (!product)
-            throw new NotFoundException(`Product with id ${id} not found`);
+    async update(id, dto) {
         this.assertProductFields(dto);
-        if (dto.name !== undefined)
-            product.name = dto.name.trim();
-        if (dto.category !== undefined) {
-            this.assertCategory(dto.category);
-            product.category = dto.category.trim();
-        }
-        if (dto.price !== undefined)
-            product.price = dto.price;
-        if (dto.stock !== undefined)
-            product.stock = dto.stock;
-        if (dto.description !== undefined)
-            product.description = dto.description.trim();
-        if (dto.imageUrl !== undefined)
-            product.imageUrl = dto.imageUrl;
-        if (dto.isFeatured !== undefined)
-            product.isFeatured = dto.isFeatured;
-        return this.copy(product);
+        await this.dataSource.transaction(async (manager) => {
+            const repo = manager.getRepository(ProductEntity);
+            const row = await repo
+                .createQueryBuilder('product')
+                .setLock('pessimistic_write')
+                .where('product.id = :id AND product.deleted_at IS NULL', { id })
+                .getOne();
+            if (!row)
+                throw new NotFoundException(`Product with id ${id} not found`);
+            if (dto.category !== undefined) {
+                const category = await manager
+                    .getRepository(CategoryEntity)
+                    .createQueryBuilder('category')
+                    .setLock('pessimistic_read')
+                    .where('lower(trim(category.name)) = lower(trim(:name))', {
+                    name: dto.category,
+                })
+                    .getOne();
+                if (!category)
+                    throw new BadRequestException('Category does not exist');
+                row.categoryId = category.id;
+            }
+            if (dto.name !== undefined)
+                row.name = dto.name.trim();
+            if (dto.price !== undefined)
+                row.price = dto.price.toFixed(2);
+            if (dto.stock !== undefined)
+                row.stock = dto.stock;
+            if (dto.description !== undefined)
+                row.description = dto.description.trim();
+            if (dto.imageUrl !== undefined)
+                row.imageUrl = dto.imageUrl;
+            if (dto.isFeatured !== undefined)
+                row.isFeatured = dto.isFeatured;
+            await repo.save(row);
+        });
+        return this.findOne(id);
     }
-    remove(id) {
-        const index = this.products.findIndex((p) => p.id === id);
-        if (index === -1)
+    async remove(id) {
+        const result = await this.products
+            .createQueryBuilder()
+            .update()
+            .set({ deletedAt: new Date() })
+            .where('id = :id AND deleted_at IS NULL', { id })
+            .execute();
+        if (!result.affected)
             throw new NotFoundException(`Product with id ${id} not found`);
-        this.products.splice(index, 1);
         return { message: `Product ${id} deleted successfully` };
     }
-    setStock(id, stock) {
+    async setStock(id, stock) {
         if (!Number.isSafeInteger(stock) || stock < 0 || stock > MAX_PRODUCT_STOCK)
             throw new BadRequestException('Stock must be an integer from 0 to 1000000');
-        const product = this.products.find((entry) => entry.id === id);
-        if (!product)
-            throw new NotFoundException(`Product with id ${id} not found`);
-        product.stock = stock;
-        return this.copy(product);
-    }
-    addCategory(name) {
-        this.validCategories.add(name.toLowerCase());
-    }
-    removeCategory(name) {
-        this.validCategories.delete(name.toLowerCase());
-    }
-    assertCategory(name) {
-        if (!this.validCategories.has(name.trim().toLowerCase()))
-            throw new BadRequestException('Category does not exist');
+        return this.update(id, { stock });
     }
     assertProductFields(dto) {
         if (dto.name !== undefined &&
@@ -212,22 +166,27 @@ let ProductsService = class ProductsService {
         if (dto.isFeatured !== undefined && typeof dto.isFeatured !== 'boolean')
             throw new BadRequestException('Invalid featured flag');
     }
-    copy(product) {
+    map(row) {
         return {
-            id: product.id,
-            name: product.name,
-            category: product.category,
-            price: product.price,
-            stock: product.stock,
-            description: product.description,
-            imageUrl: product.imageUrl,
-            isFeatured: product.isFeatured,
-            createdAt: new Date(product.createdAt),
+            id: row.id,
+            name: row.name,
+            category: row.category.name,
+            price: Number(row.price),
+            stock: row.stock,
+            description: row.description,
+            imageUrl: row.imageUrl,
+            isFeatured: row.isFeatured,
+            createdAt: row.createdAt,
         };
     }
 };
 ProductsService = __decorate([
-    Injectable()
+    Injectable(),
+    __param(0, InjectRepository(ProductEntity)),
+    __param(1, InjectRepository(CategoryEntity)),
+    __metadata("design:paramtypes", [Repository,
+        Repository,
+        DataSource])
 ], ProductsService);
 export { ProductsService };
 //# sourceMappingURL=products.service.js.map

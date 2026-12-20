@@ -129,8 +129,8 @@ function ProductDetails({ productId }) {
                 <div className="d-grid gap-2">
                   <button
                     className="btn btn-brand"
-                    disabled={item.stock < 1}
-                    onClick={() => {
+                    disabled={item.stock < 1 || cart.pending}
+                    onClick={async () => {
                       if (!user) {
                         navigate(
                           `/login?returnTo=${encodeURIComponent(`/products/${item.id}`)}`,
@@ -138,10 +138,8 @@ function ProductDetails({ productId }) {
                         return;
                       }
                       try {
-                        cart.addItem(item.id, quantity);
-                        setFeedback(
-                          "Added to your local demonstration bag. No real purchase was made.",
-                        );
+                        await cart.addItem(item.id, quantity);
+                        setFeedback("Added to your bag.");
                       } catch (error) {
                         setFeedback(error.message);
                         notify(error.message, "error");

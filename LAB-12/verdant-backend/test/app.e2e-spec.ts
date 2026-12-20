@@ -18,6 +18,9 @@ import {
 import { AuthService } from '../src/auth/auth.service.js';
 import { OrdersService } from '../src/orders/orders.service.js';
 import { finalize } from 'rxjs';
+import { DataSource } from 'typeorm';
+import { assertAuthorizedTestDatabase } from '../src/database/test-database-safety.js';
+import { seedCatalog } from '../src/database/seed.js';
 
 describe('AppController (e2e)', () => {
   let app: INestApplication<App>;
@@ -37,6 +40,13 @@ describe('AppController (e2e)', () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
+
+    const database = moduleFixture.get(DataSource);
+    await assertAuthorizedTestDatabase(database);
+    await database.query(
+      'TRUNCATE users, auth_sessions, categories, products, carts, cart_items, orders, order_items, application_seed_state RESTART IDENTITY CASCADE',
+    );
+    await seedCatalog(database);
 
     app = moduleFixture.createNestApplication();
     configureHttpApplication(app);
@@ -131,7 +141,12 @@ describe('AppController (e2e)', () => {
       'use',
     ) as typeof RequestIdMiddleware.prototype.use;
     const middleware = vi.spyOn(RequestIdMiddleware.prototype, 'use');
-    middleware.mockImplementation(function (this, req, res, next) {
+    middleware.mockImplementation(function (
+      this: RequestIdMiddleware,
+      req,
+      res,
+      next,
+    ) {
       events.push('middleware');
       return middlewareOriginal!.call(this, req, res, next);
     });
@@ -141,7 +156,7 @@ describe('AppController (e2e)', () => {
     ) as typeof AuthenticationGuard.prototype.canActivate;
     const authGuard = vi.spyOn(AuthenticationGuard.prototype, 'canActivate');
     authGuard.mockImplementation(async function (
-      this,
+      this: AuthenticationGuard,
       context: ExecutionContext,
     ) {
       events.push('authentication-guard');
@@ -152,7 +167,10 @@ describe('AppController (e2e)', () => {
       'canActivate',
     ) as typeof RolesGuard.prototype.canActivate;
     const rolesGuard = vi.spyOn(RolesGuard.prototype, 'canActivate');
-    rolesGuard.mockImplementation(function (this, context: ExecutionContext) {
+    rolesGuard.mockImplementation(function (
+      this: RolesGuard,
+      context: ExecutionContext,
+    ) {
       events.push('authorization-guard');
       return rolesGuardOriginal!.call(this, context);
     });
@@ -164,7 +182,11 @@ describe('AppController (e2e)', () => {
       RequestTimingInterceptor.prototype,
       'intercept',
     );
-    interceptor.mockImplementation(function (this, context, next: CallHandler) {
+    interceptor.mockImplementation(function (
+      this: RequestTimingInterceptor,
+      context,
+      next: CallHandler,
+    ) {
       events.push('interceptor:pre');
       return interceptorOriginal!
         .call(this, context, next)
@@ -175,7 +197,11 @@ describe('AppController (e2e)', () => {
       'transform',
     ) as typeof RequestValidationPipe.prototype.transform;
     const pipe = vi.spyOn(RequestValidationPipe.prototype, 'transform');
-    pipe.mockImplementation(function (this, value, metadata) {
+    pipe.mockImplementation(function (
+      this: RequestValidationPipe,
+      value,
+      metadata,
+    ) {
       if (metadata.metatype === RegisterDto) events.push('validation-pipe');
       return pipeOriginal!.call(this, value, metadata);
     });
@@ -397,7 +423,7 @@ describe('AppController (e2e)', () => {
     };
     const owner = await registerLogin('order-owner@example.com');
     const other = await registerLogin('other-owner@example.com');
-    const stockBefore = app.get(ProductsService).findOne(1).stock;
+    const stockBefore = (await app.get(ProductsService).findOne(1)).stock;
     await request(app.getHttpServer())
       .post('/cart/items')
       .set('Authorization', owner)
@@ -413,7 +439,9 @@ describe('AppController (e2e)', () => {
       .set('Authorization', owner)
       .expect(200);
     expect(mine.body).toHaveLength(1);
-    expect(app.get(ProductsService).findOne(1).stock).toBe(stockBefore - 1);
+    expect((await app.get(ProductsService).findOne(1)).stock).toBe(
+      stockBefore - 1,
+    );
     await request(app.getHttpServer())
       .get(`/orders/${created.body.id}`)
       .set('Authorization', other)
@@ -426,7 +454,7 @@ describe('AppController (e2e)', () => {
       .patch(`/orders/${created.body.id}/cancel`)
       .set('Authorization', owner)
       .expect(400);
-    expect(app.get(ProductsService).findOne(1).stock).toBe(stockBefore);
+    expect((await app.get(ProductsService).findOne(1)).stock).toBe(stockBefore);
   });
 
   it('supports the complete cart route lifecycle and accurate current-price summaries', async () => {
@@ -473,7 +501,7 @@ describe('AppController (e2e)', () => {
         expect(body.items[0].lineTotal).toBe(267);
         expect(body.subtotal).toBe(267);
       });
-    app.get(ProductsService).update(1, { price: 12.34 });
+    await app.get(ProductsService).update(1, { price: 12.34 });
     await request(app.getHttpServer())
       .get('/cart')
       .set('Authorization', bearer)
@@ -536,7 +564,7 @@ describe('AppController (e2e)', () => {
       .set('Authorization', bearer)
       .send({ productId: 1, quantity: 1 })
       .expect(201);
-    app.get(ProductsService).setStock(1, 0);
+    await app.get(ProductsService).setStock(1, 0);
     await request(app.getHttpServer())
       .post('/orders')
       .set('Authorization', bearer)
@@ -546,7 +574,7 @@ describe('AppController (e2e)', () => {
       .set('Authorization', bearer)
       .expect(200);
     expect(cart.body.items).toHaveLength(1);
-    expect(app.get(ProductsService).findOne(1).stock).toBe(0);
+    expect((await app.get(ProductsService).findOne(1)).stock).toBe(0);
   });
 
   it('does not oversell when two users check out the final unit concurrently', async () => {
@@ -567,7 +595,7 @@ describe('AppController (e2e)', () => {
     };
     const first = await registerLogin('race-first@example.com');
     const second = await registerLogin('race-second@example.com');
-    app.get(ProductsService).setStock(1, 1);
+    await app.get(ProductsService).setStock(1, 1);
     await Promise.all(
       [first, second].map((authorization) =>
         request(app.getHttpServer())
@@ -588,8 +616,8 @@ describe('AppController (e2e)', () => {
     expect(
       results.map((result) => result.status).sort((a, b) => a - b),
     ).toEqual([201, 400]);
-    expect(app.get(ProductsService).findOne(1).stock).toBe(0);
-    expect(app.get(OrdersService).findAll()).toHaveLength(1);
+    expect((await app.get(ProductsService).findOne(1)).stock).toBe(0);
+    expect(await app.get(OrdersService).findAll()).toHaveLength(1);
     const carts = await Promise.all(
       [first, second].map((authorization) =>
         request(app.getHttpServer())
@@ -623,7 +651,7 @@ describe('AppController (e2e)', () => {
       .expect(201);
     const bearer = `Bearer ${login.body.accessToken}`;
     const products = app.get(ProductsService);
-    const originalStock = products.findOne(1).stock;
+    const originalStock = (await products.findOne(1)).stock;
     await request(app.getHttpServer())
       .post('/cart/items')
       .set('Authorization', bearer)
@@ -644,18 +672,19 @@ describe('AppController (e2e)', () => {
     expect(
       results.map((result) => result.status).sort((a, b) => a - b),
     ).toEqual([200, 400]);
-    expect(products.findOne(1).stock).toBe(originalStock);
+    expect((await products.findOne(1)).stock).toBe(originalStock);
     expect(
-      app.get(OrdersService).findOne(order.body.id, order.body.userId).status,
+      (await app.get(OrdersService).findOne(order.body.id, order.body.userId))
+        .status,
     ).toBe('cancelled');
   });
 
   it('sanitizes unexpected service errors and keeps the request identifier', async () => {
     const products = app.get(ProductsService);
     const errorLogs = vi.spyOn(Logger.prototype, 'error');
-    const findAll = vi.spyOn(products, 'findAll').mockImplementation(() => {
-      throw new Error('internal-test-secret-marker');
-    });
+    const findAll = vi
+      .spyOn(products, 'findAll')
+      .mockRejectedValue(new Error('internal-test-secret-marker'));
     try {
       const response = await request(app.getHttpServer())
         .get('/products')
@@ -762,7 +791,7 @@ describe('AppController (e2e)', () => {
   });
 
   afterEach(async () => {
-    await app.close();
+    if (app) await app.close();
     for (const [key, value] of Object.entries(savedEnvironment)) {
       if (value === undefined) delete process.env[key];
       else process.env[key] = value;

@@ -1,5 +1,6 @@
+import { DataSource, Repository } from 'typeorm';
 import { CartService } from '../cart/cart.service.js';
-import { ProductsService } from '../products/products.service.js';
+import { OrderEntity } from '../database/entities.js';
 export type OrderStatus = 'pending' | 'confirmed' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
 export interface OrderItem {
     productId: number;
@@ -17,17 +18,17 @@ export interface Order {
     createdAt: Date;
 }
 export declare class OrdersService {
-    private readonly cart;
-    private readonly products;
     private readonly orders;
-    private nextId;
-    constructor(cart: CartService, products: ProductsService);
-    create(userId: number): Order;
-    findAll(): Order[];
-    findMine(userId: number): Order[];
-    findOne(id: number, requesterId: number, admin?: boolean): Order;
-    cancel(id: number, requesterId: number, admin?: boolean): Order;
-    updateStatus(id: number, status: OrderStatus): Order;
-    private findProductOrUndefined;
-    private copy;
+    private readonly dataSource;
+    private readonly cart;
+    constructor(orders: Repository<OrderEntity>, dataSource: DataSource, cart: CartService);
+    create(userId: number): Promise<Order>;
+    findAll(): Promise<Order[]>;
+    findMine(userId: number): Promise<Order[]>;
+    findOne(id: number, requesterId: number, admin?: boolean): Promise<Order>;
+    cancel(id: number, requesterId: number, admin?: boolean): Promise<Order>;
+    updateStatus(id: number, status: OrderStatus): Promise<Order>;
+    private toCents;
+    private decimal;
+    private map;
 }

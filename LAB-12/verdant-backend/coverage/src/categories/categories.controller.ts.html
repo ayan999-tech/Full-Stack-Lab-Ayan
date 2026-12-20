@@ -23,9 +23,9 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">100% </span>
+                <span class="strong">14.28% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>7/7</span>
+                <span class='fraction'>1/7</span>
             </div>
         
             
@@ -37,16 +37,16 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">100% </span>
+                <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>6/6</span>
+                <span class='fraction'>0/6</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">100% </span>
+                <span class="strong">14.28% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>7/7</span>
+                <span class='fraction'>1/7</span>
             </div>
         
             
@@ -61,7 +61,7 @@
             </div>
         </template>
     </div>
-    <div class='status-line high'></div>
+    <div class='status-line low'></div>
     <pre><table class="coverage">
 <tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
 <a name='L2'></a><a href='#L2'>2</a>
@@ -120,27 +120,27 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">2x</span>
-<span class="cline-any cline-yes">20x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">1x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import {
@@ -161,26 +161,26 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 @Controller('categories')
 @ApiTags('Categories')
 export class CategoriesController {
-  constructor(private readonly categories: CategoriesService) {}
-  @Public() @Get() findAll() {
-    return this.categories.findAll();
+<span class="fstat-no" title="function not covered" >  constructor(p</span>rivate readonly <span class="cstat-no" title="statement not covered" >categories: CategoriesService) {</span>}
+<span class="fstat-no" title="function not covered" >  @P</span>ublic() @Get() findAll() {
+<span class="cstat-no" title="statement not covered" >    return this.categories.findAll();</span>
   }
-  @Public() @Get(':id') findOne(@Param('id', PositiveIntPipe) id: number) {
-    return this.categories.findOne(id);
+<span class="fstat-no" title="function not covered" >  @P</span>ublic() @Get(':id') findOne(@Param('id', PositiveIntPipe) id: number) {
+<span class="cstat-no" title="statement not covered" >    return this.categories.findOne(id);</span>
   }
-  @Roles('admin') @ApiBearerAuth() @Post() create(@Body() body: CategoryDto) {
-    return this.categories.create(body.name);
+<span class="fstat-no" title="function not covered" >  @R</span>oles('admin') @ApiBearerAuth() @Post() create(@Body() body: CategoryDto) {
+<span class="cstat-no" title="statement not covered" >    return this.categories.create(body.name);</span>
   }
-  @Roles('admin') @ApiBearerAuth() @Patch(':id') update(
+<span class="fstat-no" title="function not covered" >  @R</span>oles('admin') @ApiBearerAuth() @Patch(':id') update(
     @Param('id', PositiveIntPipe) id: number,
     @Body() body: CategoryDto,
   ) {
-    return this.categories.update(id, body.name);
+<span class="cstat-no" title="statement not covered" >    return this.categories.update(id, body.name);</span>
   }
-  @Roles('admin') @ApiBearerAuth() @Delete(':id') remove(
+<span class="fstat-no" title="function not covered" >  @R</span>oles('admin') @ApiBearerAuth() @Delete(':id') remove(
     @Param('id', PositiveIntPipe) id: number,
   ) {
-    return this.categories.remove(id);
+<span class="cstat-no" title="statement not covered" >    return this.categories.remove(id);</span>
   }
 }
 &nbsp;</pre></td></tr></table></pre>
@@ -190,7 +190,7 @@ export class CategoriesController {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-29T08:04:06.936Z
+                at 2026-12-20T14:19:16.444Z
             </div>
         <script src="../../prettify.js"></script>
         <script>

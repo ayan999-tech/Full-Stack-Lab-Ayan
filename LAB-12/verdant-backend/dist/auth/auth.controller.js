@@ -28,8 +28,8 @@ let AuthController = class AuthController {
         const source = request.ip ?? 'unknown';
         return this.auth.login(body.email, body.password, source);
     }
-    logout(request) {
-        this.auth.logout(request.headers.authorization?.slice(7) ?? '');
+    async logout(request) {
+        await this.auth.logout(request.headers.authorization?.slice(7) ?? '');
         return { message: 'Logged out' };
     }
 };
@@ -57,7 +57,7 @@ __decorate([
     __param(0, Req()),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [Object]),
-    __metadata("design:returntype", void 0)
+    __metadata("design:returntype", Promise)
 ], AuthController.prototype, "logout", null);
 AuthController = __decorate([
     Controller('auth'),

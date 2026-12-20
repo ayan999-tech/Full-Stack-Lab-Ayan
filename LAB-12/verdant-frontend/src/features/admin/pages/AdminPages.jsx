@@ -1,27 +1,35 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { useDemoData } from "../../../data/useDemoData.js";
+import { useDemoData } from "../../../data/useDemoData.jsx";
 import { useNotifications } from "../../../context/NotificationContext.jsx";
 import { services } from "../../../services/serviceRegistry.js";
 import { formatPrice } from "../../products/productModel.js";
 import { formatCents } from "../../../utils/currency.js";
 import { IMAGE_FALLBACK } from "../../../config/assets.js";
 import { safeImageUrl } from "../../../utils/safeImageUrl.js";
+import { useOrder } from "../../orders/useOrder.js";
+import {
+  ErrorState,
+  LoadingState,
+} from "../../../components/feedback/DataState.jsx";
 
 export function AdminDashboardPage() {
   const data = useDemoData();
+  if (data.status === "loading")
+    return <LoadingState label="Loading dashboard" />;
+  if (data.error) return <ErrorState error={data.error} retry={data.refresh} />;
   const metrics = [
     ["Catalog pieces", data.products.length],
     ["Categories", data.categories.length],
-    ["Demo orders", data.orders.length],
-    ["Demo accounts", data.users.length],
+    ["Orders", data.orders.length],
+    ["User accounts", data.users.length],
   ];
   return (
     <>
       <span className="eyebrow">Local academic storefront</span>
       <h1 className="h2 text-teal mt-2">Seller Studio</h1>
       <p className="text-slate">
-        Catalog and order tools run only in this browser demonstration.
+        Catalog and order metrics come from the store service.
       </p>
       <div className="row g-3">
         {metrics.map(([label, value]) => (
@@ -34,7 +42,7 @@ export function AdminDashboardPage() {
         ))}
       </div>
       <div className="admin-panel mt-4">
-        <h2 className="h5">Recent demo orders</h2>
+        <h2 className="h5">Recent orders</h2>
         {data.orders.slice(0, 5).map((order) => (
           <Link
             className="order-row"
@@ -49,7 +57,7 @@ export function AdminDashboardPage() {
           </Link>
         ))}
         {!data.orders.length && (
-          <p className="mb-0 text-slate">No demo orders have been placed.</p>
+          <p className="mb-0 text-slate">No orders have been placed.</p>
         )}
       </div>
     </>
@@ -176,10 +184,10 @@ function ProductForm({ product, onSave, pending, error }) {
               checked={form.isFeatured}
               onChange={set("isFeatured")}
             />{" "}
-            Featured in this demo catalog
+            Featured product
           </label>
           <button className="btn btn-brand" disabled={pending}>
-            Save demo product
+            Save product
           </button>
           {error && (
             <p className="alert alert-danger mt-3" role="alert">
@@ -230,11 +238,15 @@ export function AdminProductsPage() {
       ),
     [data.products, query],
   );
-  function remove(item) {
-    if (!window.confirm(`Delete ${item.name} from this demo catalog?`)) return;
+  if (data.status === "loading")
+    return <LoadingState label="Loading catalog" />;
+  if (data.error) return <ErrorState error={data.error} retry={data.refresh} />;
+  async function remove(item) {
+    if (!window.confirm(`Delete ${item.name} from the catalog?`)) return;
     try {
-      services.products.remove(item.id);
-      notify("Demo product removed.");
+      await services.products.remove(item.id);
+      await data.refresh();
+      notify("Product removed from the catalog.");
     } catch (error) {
       notify(error.message, "error");
     }
@@ -256,7 +268,7 @@ export function AdminProductsPage() {
       <input
         id="admin-product-search"
         className="form-control my-3"
-        placeholder="Search demo catalog"
+        placeholder="Search catalog"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
       />
@@ -298,7 +310,7 @@ export function AdminProductsPage() {
         </table>
       </div>
       {!products.length && (
-        <p className="text-slate mt-3">No matching demo products.</p>
+        <p className="text-slate mt-3">No matching products.</p>
       )}
     </>
   );
@@ -312,7 +324,12 @@ export function AdminProductFormPage() {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const editing = Boolean(productId);
-  const product = data.products.find((item) => item.id === productId);
+  const product = data.products.find(
+    (item) => String(item.id) === String(productId),
+  );
+  if (data.status === "loading")
+    return <LoadingState label="Loading product details" />;
+  if (data.error) return <ErrorState error={data.error} retry={data.refresh} />;
   if (editing && !product)
     return (
       <div className="admin-panel">
@@ -324,10 +341,18 @@ export function AdminProductFormPage() {
     setPending(true);
     setError("");
     try {
-      editing
-        ? services.products.update(productId, fields)
-        : services.products.create(fields);
-      notify(editing ? "Demo product updated." : "Demo product created.");
+      const payload = {
+        ...fields,
+        category: data.categories.find(
+          (item) => String(item.id) === String(fields.categoryId),
+        )?.name,
+      };
+      delete payload.categoryId;
+      if (!payload.category) throw new Error("Choose a valid category.");
+      if (editing) await services.products.update(productId, payload);
+      else await services.products.create(payload);
+      await data.refresh();
+      notify(editing ? "Product updated." : "Product created.");
       navigate("/admin/products");
     } catch (cause) {
       setError(cause.message);
@@ -339,13 +364,13 @@ export function AdminProductFormPage() {
     <>
       <Link to="/admin/products">← Products</Link>
       <h1 className="h2 text-teal mt-3">
-        {editing ? "Edit demo product" : "Add demo product"}
+        {editing ? "Edit product" : "Add product"}
       </h1>
       <p className="text-slate">
-        Changes are saved to this browser's demonstration catalog.
+        Changes are saved to the Verdant Market catalog.
       </p>
       <ProductForm
-        key={product?.id || "new"}
+        key={`${product?.id || "new"}-${data.categories.length}`}
         product={product}
         onSave={save}
         pending={pending}
@@ -360,32 +385,38 @@ export function AdminCategoriesPage() {
   const { notify } = useNotifications();
   const [name, setName] = useState("");
   const [error, setError] = useState("");
-  function add(event) {
+  if (data.status === "loading")
+    return <LoadingState label="Loading categories" />;
+  if (data.error) return <ErrorState error={data.error} retry={data.refresh} />;
+  async function add(event) {
     event.preventDefault();
     try {
-      services.categories.create(name);
+      await services.categories.create(name);
+      await data.refresh();
       setName("");
       setError("");
-      notify("Demo category created.");
+      notify("Category created.");
     } catch (cause) {
       setError(cause.message);
     }
   }
-  function rename(item) {
+  async function rename(item) {
     const value = window.prompt("New category name", item.name);
     if (value === null) return;
     try {
-      services.categories.rename(item.id, value);
-      notify("Demo category renamed.");
+      await services.categories.rename(item.id, value);
+      await data.refresh();
+      notify("Category renamed.");
     } catch (cause) {
       setError(cause.message);
     }
   }
-  function remove(item) {
+  async function remove(item) {
     if (!window.confirm(`Delete the ${item.name} category?`)) return;
     try {
-      services.categories.remove(item.id);
-      notify("Demo category deleted.");
+      await services.categories.remove(item.id);
+      await data.refresh();
+      notify("Category deleted.");
     } catch (cause) {
       setError(cause.message);
     }
@@ -449,13 +480,15 @@ export function AdminCategoriesPage() {
 export function AdminOrdersPage() {
   const data = useDemoData();
   const [status, setStatus] = useState("All");
+  if (data.status === "loading") return <LoadingState label="Loading orders" />;
+  if (data.error) return <ErrorState error={data.error} retry={data.refresh} />;
   const orders = data.orders.filter(
     (order) => status === "All" || order.status === status,
   );
   return (
     <>
-      <span className="eyebrow">Local order workflow</span>
-      <h1 className="h2 text-teal mt-2">Demo orders</h1>
+      <span className="eyebrow">Order workflow</span>
+      <h1 className="h2 text-teal mt-2">Orders</h1>
       <label className="form-label" htmlFor="order-status-filter">
         Filter status
       </label>
@@ -495,9 +528,7 @@ export function AdminOrdersPage() {
             <strong>{formatCents(order.totalCents)}</strong>
           </Link>
         ))}
-        {!orders.length && (
-          <p className="mb-0 text-slate">No demo orders match.</p>
-        )}
+        {!orders.length && <p className="mb-0 text-slate">No orders match.</p>}
       </div>
     </>
   );
@@ -506,12 +537,25 @@ export function AdminOrdersPage() {
 export function AdminOrderDetailsPage() {
   const { orderId } = useParams();
   const data = useDemoData();
+  const query = useOrder(orderId);
   const { notify } = useNotifications();
-  const order = data.orders.find((item) => item.id === orderId);
+  const order = query.order;
+  if (query.status === "loading")
+    return (
+      <p className="admin-panel" role="status">
+        Loading order details…
+      </p>
+    );
+  if (query.error)
+    return (
+      <p className="alert alert-danger" role="alert">
+        {query.error.message}
+      </p>
+    );
   if (!order)
     return (
       <div className="admin-panel">
-        <h1 className="h4">Demo order not found</h1>
+        <h1 className="h4">Order not found</h1>
         <Link to="/admin/orders">Return to orders</Link>
       </div>
     );
@@ -521,10 +565,12 @@ export function AdminOrderDetailsPage() {
     Processing: ["Shipped"],
     Shipped: ["Delivered"],
   };
-  function setStatus(next) {
+  async function setStatus(next) {
     try {
-      services.orders.setStatus(order.id, next);
-      notify(`Demo order marked ${next.toLowerCase()}.`);
+      await services.orders.setStatus(order.id, next);
+      await data.refresh();
+      query.retry();
+      notify(`Order marked ${next.toLowerCase()}.`);
     } catch (error) {
       notify(error.message, "error");
     }
@@ -532,7 +578,7 @@ export function AdminOrderDetailsPage() {
   return (
     <div className="admin-panel">
       <Link to="/admin/orders">← Orders</Link>
-      <span className="eyebrow d-block mt-3">Demo order detail</span>
+      <span className="eyebrow d-block mt-3">Order detail</span>
       <h1 className="h3 text-teal mt-2">{order.id}</h1>
       <p>
         Status: <strong>{order.status}</strong> ·{" "}
@@ -563,12 +609,12 @@ export function AdminOrderDetailsPage() {
             }
             onClick={() => setStatus(next)}
           >
-            {next === "Cancelled" ? "Cancel demo order" : `Mark ${next}`}
+            {`Mark ${next}`}
           </button>
         ))}
       </div>
       <p className="small text-slate mt-3 mb-0">
-        Cancellation restores demo catalog inventory once.
+        Eligible cancellation restores inventory through the order service.
       </p>
     </div>
   );
@@ -576,9 +622,11 @@ export function AdminOrderDetailsPage() {
 
 export function AdminUsersPage() {
   const data = useDemoData();
+  if (data.status === "loading") return <LoadingState label="Loading users" />;
+  if (data.error) return <ErrorState error={data.error} retry={data.refresh} />;
   return (
     <>
-      <span className="eyebrow">Demonstration identities</span>
+      <span className="eyebrow">Customer accounts</span>
       <h1 className="h2 text-teal mt-2">Users</h1>
       <p className="text-slate">
         Read-only view. Passwords and authentication verifiers are never

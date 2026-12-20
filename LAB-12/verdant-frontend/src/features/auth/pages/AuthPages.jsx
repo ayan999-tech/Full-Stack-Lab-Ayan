@@ -145,23 +145,6 @@ export function LoginPage() {
             <p className="text-slate mb-4">
               Sign in to continue your considered shopping routine.
             </p>
-            <div
-              className="alert border-0 rounded-4 py-3"
-              style={{ background: "var(--sage)", color: "var(--teal)" }}
-            >
-              <strong className="d-block">Local demonstration sign-in</strong>
-              <span className="small">
-                Use synthetic demo credentials only. Do not enter a real
-                password.
-              </span>
-              <div className="small mt-2">
-                Customer: <code>customer@example.test</code> /{" "}
-                <code>verdant-customer</code>
-                <br />
-                Administrator: <code>admin@example.test</code> /{" "}
-                <code>verdant-admin</code>
-              </div>
-            </div>
             <form onSubmit={submit}>
               <div className="mb-3">
                 <label className="form-label" htmlFor="login-email">
@@ -180,14 +163,14 @@ export function LoginPage() {
               </div>
               <PasswordField
                 id="login-password"
-                label="Demo password"
+                label="Password"
                 value={fields.password}
                 onChange={update("password")}
                 autoComplete="current-password"
               />
               <p className="small text-slate mb-3">
-                This tab's demonstration session ends when you sign out or close
-                the tab. Password reset email is not part of this demo.
+                Your secure session stays in this tab and is validated by the
+                Verdant Market service. Password reset email is not available.
               </p>
               <button
                 className="btn btn-brand w-100"
@@ -215,7 +198,7 @@ export function LoginPage() {
               </Link>
             </p>
             <div className="row g-2 mt-4">
-              {["Curated drops", "Saved pieces", "Demo checkout"].map(
+              {["Curated drops", "Saved pieces", "Order placement"].map(
                 (item) => (
                   <div className="col-4" key={item}>
                     <div className="benefit-line">
@@ -284,8 +267,7 @@ export function SignupPage() {
             </Link>
             <h2 className="text-teal mt-5 mb-2">Start your better routine.</h2>
             <p className="text-slate mb-4">
-              Create a local demonstration account to save a bag and place demo
-              orders.
+              Create an account to save your bag and place orders.
             </p>
             <form onSubmit={submit}>
               <div className="mb-3">
@@ -321,7 +303,7 @@ export function SignupPage() {
                 <div className="col-md-6">
                   <PasswordField
                     id="signup-password"
-                    label="Demo password"
+                    label="Password"
                     value={fields.password}
                     onChange={update("password")}
                     autoComplete="new-password"
@@ -330,7 +312,7 @@ export function SignupPage() {
                 <div className="col-md-6">
                   <PasswordField
                     id="signup-confirm"
-                    label="Confirm demo password"
+                    label="Confirm password"
                     value={fields.confirm}
                     onChange={update("confirm")}
                     autoComplete="new-password"
@@ -349,7 +331,7 @@ export function SignupPage() {
                   className="form-check-label small text-slate"
                   htmlFor="terms"
                 >
-                  I understand this is a local academic demonstration.
+                  I understand this is a local academic application.
                 </label>
               </div>
               <button
@@ -357,7 +339,7 @@ export function SignupPage() {
                 type="submit"
                 disabled={pending}
               >
-                {pending ? "Creating demo account…" : "Create demo account →"}
+                {pending ? "Creating account…" : "Create account →"}
               </button>
             </form>
             {message && (
@@ -366,7 +348,7 @@ export function SignupPage() {
               </p>
             )}
             <p className="text-center text-slate small mt-4 mb-0">
-              Already have a demo account?{" "}
+              Already have an account?{" "}
               <Link className="text-teal fw-bold" to="/login">
                 Log in
               </Link>
@@ -377,7 +359,7 @@ export function SignupPage() {
             >
               <strong className="d-block mb-1">A calmer way to shop.</strong>
               <span className="small">
-                Demo account details stay within this browser application.
+                Your account is stored securely by Verdant Market.
               </span>
             </div>
           </div>

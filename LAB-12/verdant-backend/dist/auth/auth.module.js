@@ -5,14 +5,40 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
     return c > 3 && r && Object.defineProperty(target, key, r), r;
 };
 import { Module } from '@nestjs/common';
+import { JwtModule } from '@nestjs/jwt';
 import { UsersModule } from '../users/users.module.js';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { AuthSessionEntity } from '../database/entities.js';
 import { AuthController, UserCredentialsController, } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
+import { jwtRuntimeConfig } from './jwt.config.js';
 let AuthModule = class AuthModule {
 };
 AuthModule = __decorate([
     Module({
-        imports: [UsersModule],
+        imports: [
+            UsersModule,
+            TypeOrmModule.forFeature([AuthSessionEntity]),
+            JwtModule.registerAsync({
+                useFactory: () => {
+                    const config = jwtRuntimeConfig();
+                    return {
+                        secret: config.secret,
+                        signOptions: {
+                            algorithm: 'HS256',
+                            expiresIn: config.accessTtlSeconds,
+                            issuer: config.issuer,
+                            audience: config.audience,
+                        },
+                        verifyOptions: {
+                            algorithms: ['HS256'],
+                            issuer: config.issuer,
+                            audience: config.audience,
+                        },
+                    };
+                },
+            }),
+        ],
         controllers: [AuthController, UserCredentialsController],
         providers: [AuthService],
         exports: [AuthService],

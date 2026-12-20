@@ -21,8 +21,8 @@ let UsersController = class UsersController {
     constructor(users) {
         this.users = users;
     }
-    me(user) {
-        return this.users.toPublic(this.users.findById(user.id));
+    async me(user) {
+        return this.users.toPublic(await this.users.findById(user.id));
     }
     update(user, body) {
         return this.users.updateName(user.id, body.name);
@@ -30,8 +30,8 @@ let UsersController = class UsersController {
     list() {
         return this.users.listPublic();
     }
-    findOne(id) {
-        return this.users.toPublic(this.users.findById(id));
+    async findOne(id) {
+        return this.users.toPublic(await this.users.findById(id));
     }
 };
 __decorate([
@@ -39,7 +39,7 @@ __decorate([
     __param(0, CurrentUser()),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [Object]),
-    __metadata("design:returntype", void 0)
+    __metadata("design:returntype", Promise)
 ], UsersController.prototype, "me", null);
 __decorate([
     Patch('me'),
@@ -62,7 +62,7 @@ __decorate([
     __param(0, Param('id', PositiveIntPipe)),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [Number]),
-    __metadata("design:returntype", void 0)
+    __metadata("design:returntype", Promise)
 ], UsersController.prototype, "findOne", null);
 UsersController = __decorate([
     Controller('users'),
