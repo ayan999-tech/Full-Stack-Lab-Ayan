@@ -1,0 +1,151 @@
+/* Additive styles for routed catalog and controls; styles.css remains the protected base. */
+.nav-actions {
+  flex-wrap: wrap;
+}
+.nav-search-form {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.nav-search-submit {
+  border: 0;
+  background: transparent;
+  color: var(--mint);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.catalog-heading {
+  padding: 2.5rem;
+  border-radius: var(--radius);
+  background: var(--sage);
+}
+.catalog-heading h1 {
+  letter-spacing: -0.045em;
+}
+.catalog-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  align-items: end;
+  gap: 0.8rem;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+}
+.catalog-controls label:not(.form-check) {
+  display: grid;
+  gap: 0.4rem;
+  color: var(--teal);
+  font-size: 0.78rem;
+  font-weight: 750;
+}
+.catalog-check {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 42px;
+  margin: 0;
+  color: var(--slate);
+  font-size: 0.85rem;
+}
+.catalog-controls .btn {
+  min-height: 42px;
+}
+.empty-state {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+  padding-inline: 1.5rem;
+}
+.editorial-banner {
+  background: var(--sage);
+}
+.product-detail-image,
+.about-image {
+  width: 100%;
+  max-height: 38rem;
+  object-fit: cover;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.product-detail-image {
+  aspect-ratio: 1 / 1;
+}
+.product-card .wish {
+  z-index: 2;
+}
+.password-input {
+  position: relative;
+}
+.password-input .form-control {
+  padding-right: 4.5rem;
+}
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 0.7rem;
+  transform: translateY(-50%);
+  border: 0;
+  background: transparent;
+  color: var(--teal);
+  font-size: 0.8rem;
+  font-weight: 750;
+}
+.qty-box button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.nav-search:focus-visible,
+.nav-search-submit:focus-visible,
+.password-toggle:focus-visible,
+.qty-box button:focus-visible,
+.wish:focus-visible,
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--coral);
+  outline-offset: 3px;
+}
+@media (max-width: 991px) {
+  .nav-actions {
+    align-items: stretch !important;
+    flex-direction: column;
+    padding: 0.75rem 0;
+  }
+  .nav-search-form {
+    width: 100%;
+  }
+  .nav-search {
+    display: block;
+    width: 100%;
+  }
+  .nav-search-submit {
+    padding: 0.5rem;
+  }
+}
+@media (max-width: 575px) {
+  .catalog-heading {
+    padding: 1.5rem;
+  }
+  .catalog-controls {
+    grid-template-columns: 1fr 1fr;
+    padding: 1rem;
+  }
+  .catalog-controls label:first-child {
+    grid-column: 1 / -1;
+  }
+  .catalog-controls .btn {
+    grid-column: 1 / -1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

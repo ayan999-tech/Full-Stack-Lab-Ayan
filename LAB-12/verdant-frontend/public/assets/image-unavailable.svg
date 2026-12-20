@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-labelledby="title">
+  <title id="title">Verdant Market image placeholder</title>
+  <rect width="800" height="600" fill="#eef5e9"/>
+  <circle cx="400" cy="300" r="178" fill="#d6ffcb"/>
+  <rect x="338" y="238" width="124" height="124" rx="34" fill="#d6ffcb" stroke="#ff8066" stroke-width="12" transform="rotate(-7 400 300)"/>
+  <text x="400" y="324" text-anchor="middle" fill="#042f32" font-family="system-ui,sans-serif" font-size="100" font-weight="800">V</text>
+</svg>

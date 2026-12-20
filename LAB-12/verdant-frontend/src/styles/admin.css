@@ -1,0 +1,93 @@
+.admin-shell {
+  display: flex;
+  min-height: 100vh;
+  background: var(--ivory);
+}
+.admin-sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex: 0 0 16rem;
+  flex-direction: column;
+  gap: 0.7rem;
+  height: 100vh;
+  padding: 1.25rem;
+  background: var(--teal);
+  color: #fff;
+}
+.admin-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+  color: #fff;
+  text-decoration: none;
+  font-weight: 750;
+}
+.admin-sidebar nav {
+  display: grid;
+  gap: 0.35rem;
+}
+.admin-nav-link {
+  display: block;
+  padding: 0.7rem 0.85rem;
+  border: 0;
+  border-radius: 0.7rem;
+  background: transparent;
+  color: #fff;
+  text-align: left;
+  text-decoration: none;
+}
+.admin-nav-link.active,
+.admin-nav-link:hover {
+  background: rgba(214, 255, 203, 0.15);
+  color: var(--mint);
+}
+.admin-identity {
+  margin-top: auto;
+  color: rgba(255, 255, 255, 0.7);
+}
+.admin-main {
+  min-width: 0;
+  flex: 1;
+}
+.admin-panel,
+.admin-stat {
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+}
+.admin-stat span,
+.admin-stat strong {
+  display: block;
+}
+.admin-stat strong {
+  margin-top: 0.4rem;
+  color: var(--teal);
+  font-size: 2rem;
+}
+.admin-preview-image {
+  display: block;
+  width: 100%;
+  max-height: 17rem;
+  object-fit: cover;
+  border-radius: var(--radius);
+  margin: 1rem 0;
+}
+@media (max-width: 767px) {
+  .admin-shell {
+    display: block;
+  }
+  .admin-sidebar {
+    position: relative;
+    width: 100%;
+    height: auto;
+  }
+  .admin-sidebar nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-identity {
+    margin-top: 0.5rem;
+  }
+}
