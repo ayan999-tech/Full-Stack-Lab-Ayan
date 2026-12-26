@@ -1,0 +1,129 @@
+name: CD
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Exact commit SHA to publish and deploy (must have successful CI)
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: verdant-production
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: read
+      packages: write
+    outputs:
+      revision: ${{ steps.rev.outputs.sha }}
+    steps:
+      - name: Select verified revision
+        id: rev
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          INPUT_SHA: ${{ inputs.revision }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = workflow_run ]; then sha="$RUN_SHA"; else sha="$INPUT_SHA"; fi
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          gh api "repos/${GITHUB_REPOSITORY}/commits/$sha/check-runs" --jq '[.check_runs[] | select(.name == "CI / frontend" or .name == "CI / backend" or .name == "CI / docker")] | group_by(.name) | map(max_by(.completed_at // "")) | if length == 3 and all(.[]; .conclusion == "success") then "verified" else error("frontend, backend and docker CI checks must all pass") end' >/dev/null
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.rev.outputs.sha }}
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/metadata-action@v5
+        id: meta
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/verdant-backend
+          tags: type=raw,value=${{ steps.rev.outputs.sha }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./verdant-backend
+          target: runtime
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+      - uses: docker/metadata-action@v5
+        id: frontmeta
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/verdant-frontend
+          tags: type=raw,value=${{ steps.rev.outputs.sha }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./verdant-frontend
+          target: runtime
+          push: true
+          tags: ${{ steps.frontmeta.outputs.tags }}
+          labels: ${{ steps.frontmeta.outputs.labels }}
+
+  deploy:
+    needs: publish
+    if: ${{ vars.DEPLOY_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.publish.outputs.revision }}
+      - name: Configure SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+      - name: Transfer production Compose
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+        run: |
+          set -euo pipefail
+          test -n "$DEPLOY_HOST" && test -n "$DEPLOY_USER" && test -n "$DEPLOY_PATH"
+          ssh -p "${DEPLOY_PORT:-22}" "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$DEPLOY_PATH'"
+          scp -P "${DEPLOY_PORT:-22}" compose.production.yml "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/compose.production.yml"
+          scp -P "${DEPLOY_PORT:-22}" postgres-init/01-create-app-role.sh "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/01-create-app-role.sh"
+          ssh -p "${DEPLOY_PORT:-22}" "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$DEPLOY_PATH/postgres-init' && mv '$DEPLOY_PATH/01-create-app-role.sh' '$DEPLOY_PATH/postgres-init/01-create-app-role.sh'"
+      - name: Pull, migrate, deploy, and verify
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+          REVISION: ${{ needs.publish.outputs.revision }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          ssh -p "${DEPLOY_PORT:-22}" "$DEPLOY_USER@$DEPLOY_HOST" \
+            "cd '$DEPLOY_PATH' && FRONTEND_IMAGE=ghcr.io/$OWNER/verdant-frontend:$REVISION BACKEND_IMAGE=ghcr.io/$OWNER/verdant-backend:$REVISION \
+             docker compose --env-file .env.production -f compose.production.yml pull && \
+             FRONTEND_IMAGE=ghcr.io/$OWNER/verdant-frontend:$REVISION BACKEND_IMAGE=ghcr.io/$OWNER/verdant-backend:$REVISION \
+             docker compose --env-file .env.production -f compose.production.yml run --rm migrate && \
+             FRONTEND_IMAGE=ghcr.io/$OWNER/verdant-frontend:$REVISION BACKEND_IMAGE=ghcr.io/$OWNER/verdant-backend:$REVISION \
+             docker compose --env-file .env.production -f compose.production.yml up -d --remove-orphans && \
+             sleep 10 && docker compose --env-file .env.production -f compose.production.yml ps && \
+             curl --fail --silent --show-error http://127.0.0.1:8080/api/health"

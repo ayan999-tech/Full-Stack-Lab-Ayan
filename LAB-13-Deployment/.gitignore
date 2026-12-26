@@ -1,0 +1,16 @@
+# Local secrets and environment files
+.env
+.env.*
+!.env.docker.example
+!.env.example
+!.env.test.example
+
+# Node outputs
+node_modules/
+dist/
+coverage/
+*.log
+*.tsbuildinfo
+
+# Local deployment state
+deploy-state/

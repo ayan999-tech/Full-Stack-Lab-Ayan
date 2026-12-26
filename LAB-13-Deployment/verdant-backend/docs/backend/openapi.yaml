@@ -1,0 +1,166 @@
+openapi: 3.1.0
+info:
+  title: Verdant Market API
+  version: 1.0.0
+  description: Database-free academic API. Application state and bearer sessions are volatile and local to one process. Checkout is not payment processing.
+servers:
+  - url: http://127.0.0.1:3000
+security:
+  - bearerAuth: []
+paths:
+  /:
+    get:
+      security: []
+      summary: Existing greeting
+      responses:
+        '200': { description: Plain-text greeting }
+  /health:
+    get:
+      security: []
+      summary: Basic process health
+      responses:
+        '200': { description: Sanitized status, uptime, and timestamp }
+  /auth/register:
+    post:
+      security: []
+      summary: Register a customer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, email, password]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 100 }
+                email: { type: string, format: email }
+                password: { type: string, minLength: 10, maxLength: 128, writeOnly: true }
+      responses:
+        '201': { description: Safe public user record }
+        '400': { description: Invalid request }
+        '409': { description: Email already registered }
+        '429': { description: Registration rate limit reached }
+  /auth/login:
+    post:
+      security: []
+      summary: Start an in-memory session
+      responses:
+        '201': { description: Opaque bearer token and expiry duration }
+        '401': { description: Generic invalid credentials response }
+        '429': { description: Login rate limit reached }
+  /products:
+    get:
+      security: []
+      summary: List products
+      responses:
+        '200': { description: Direct array of product objects }
+    post:
+      summary: Create a product (admin)
+      responses:
+        '201': { description: Created product }
+        '401': { description: Missing/invalid credentials }
+        '403': { description: Admin role required }
+  /products/featured:
+    get:
+      security: []
+      summary: List featured products
+      responses:
+        '200': { description: Direct array of products }
+  /products/category/{category}:
+    get:
+      security: []
+      summary: List products by category
+      parameters:
+        - { in: path, name: category, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Direct array of products }
+  /products/{id}:
+    get:
+      security: []
+      summary: Get a product
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200': { description: Product }
+        '400': { description: Invalid identifier }
+        '404': { description: Product not found }
+    put:
+      summary: Update a product (admin)
+      responses:
+        '200': { description: Updated product }
+    delete:
+      summary: Delete a product (admin)
+      responses:
+        '200': { description: Removal result }
+  /categories:
+    get:
+      security: []
+      summary: List categories
+      responses:
+        '200': { description: Category array }
+    post:
+      summary: Create category (admin)
+      responses:
+        '201': { description: Category }
+  /users/me:
+    get:
+      summary: Get own safe profile
+      responses:
+        '200': { description: Public user record }
+    patch:
+      summary: Update own name
+      responses:
+        '200': { description: Updated public user record }
+  /users/me/password:
+    patch:
+      summary: Change own password and revoke active sessions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [currentPassword, newPassword]
+              properties:
+                currentPassword: { type: string, writeOnly: true }
+                newPassword: { type: string, minLength: 10, maxLength: 128, writeOnly: true }
+      responses:
+        '200': { description: Password changed; sign in again }
+        '401': { description: Current password was incorrect or token was invalid }
+  /cart:
+    get:
+      summary: Get own cart and summary
+      responses:
+        '200': { description: Cart items, count, and subtotal }
+    delete:
+      summary: Clear own cart
+      responses:
+        '200': { description: Confirmation }
+  /cart/items:
+    post:
+      summary: Add an item to own cart
+      responses:
+        '201': { description: Updated cart }
+  /orders:
+    get:
+      summary: List all orders (admin)
+      responses:
+        '200': { description: Safe order records }
+    post:
+      summary: Checkout own cart (no payment)
+      responses:
+        '201': { description: Pending order with immutable item snapshots }
+        '400': { description: Empty cart or insufficient stock }
+  /orders/my-orders:
+    get:
+      summary: List own orders
+      responses:
+        '200': { description: Safe order records }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Opaque in-memory session token

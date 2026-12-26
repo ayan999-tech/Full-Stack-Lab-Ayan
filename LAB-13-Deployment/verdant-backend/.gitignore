@@ -1,0 +1,6 @@
+
+# NestJS Observe key pair
+.env
+.env.*
+!.env.example
+!.env.test.example
